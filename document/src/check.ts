@@ -38,8 +38,10 @@ export interface CheckOptions {
 
 /** One thing that is not as the standard says. */
 export interface Finding {
-  /** The rule of the core, by its id; of a module, `module:` and its name. */
+  /** The rule, by its id. */
   rule: string;
+  /** The module whose rule it is; none: of the core. */
+  module?: string;
   /** A rule that is broken, or a recommendation that is not followed. */
   level: Level;
   /** What was found, in words of the check. */
@@ -53,7 +55,7 @@ export interface Finding {
 }
 /** The edition of the standard that is checked. */
 export const EDITION: number = FEATURES.edition;
-/** What a check comes to. `untested`: the rules for a writer that it cannot hold a file against. */
+/** What a check comes to. `untested`: the rules of the core for a writer that it cannot hold a file against. */
 export interface Inspection { findings: Finding[]; untested: string[] }
 
 type Loc = { startOffset: number; endOffset: number };
@@ -126,6 +128,27 @@ const VALUES: Record<string, Test> = Object.fromEntries(FEATURES.attributes.flat
 const EXTENSION = /^--x-[a-z][a-z0-9]*-[a-z][a-z0-9-]*$/, EXTENSION_ATTR = /^data-x-[a-z][a-z0-9]*-[a-z][a-z0-9-]*$/;
 const CELLS = new Set(['td', 'th']), GROUPS = new Set(['tr', 'thead', 'tbody', 'tfoot']);
 
+const AROUND = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'ul', 'ol', 'li', 'table', 'tr', 'td', 'th', 'aside', 'section', 'figure', 'blockquote', 'article', 'header', 'footer', 'main', 'nav']);
+const IN_COMMENT = new Set(['p', 'ul', 'ol', 'li', 'br', 'b', 'strong', 'i', 'em', 'u', 'a']);
+/** A day, or a day and a time, as HTML writes them. */
+const MOMENT = /^\d{4}-\d\d-\d\d([T ]\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?)?$/;
+/** A day there is: no 31st of February. */
+const isDay = (v: string) => { const d = new Date(`${v}T00:00:00Z`); return !Number.isNaN(+d) && d.toISOString().slice(0, 10) === v; };
+/** The paragraph a node is in, or is. */
+const blockOf = (n: HtmlNode): HtmlNode | undefined => { for (let x: HtmlNode | undefined = n; x; x = (x as { parentNode?: HtmlNode }).parentNode) if (x.tagName && TEXT_BLOCKS.has(x.tagName)) return x; return undefined; };
+/** A field is one stretch of text in one paragraph: its parts follow each other, with nothing between them. */
+function fieldsTwice(top: HtmlNode, tell: (n: HtmlNode) => void) {
+  const done = new Set<string>(); let last: string | undefined;
+  const go = (n: HtmlNode) => {
+    if (n.nodeName === '#text') { if (n.value) last = undefined; return; }
+    const name = n.attrs?.find((a) => a.name === 'data-pagehtml-field')?.value;
+    if (name) { if (name !== last && done.has(name)) tell(n); done.add(name); last = name; return; }
+    if (n.tagName && (AROUND.has(n.tagName) || n.tagName === 'img')) last = undefined;
+    for (const c of n.childNodes ?? []) go(c);
+  };
+  go(top);
+}
+
 /** Hold a file against the format: the rules it breaks and how many times. Empty: the file is in it. Where each is, and what is only recommended: `inspect`. */
 export function check(html: string, o: CheckOptions = {}): Map<string, number> {
   const report = new Map<string, number>();
@@ -195,10 +218,11 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
     for (const r of s.rules) {
       if (r.selectors.some((x) => x.marker)) declarations(r.declarations, MARKER, '::marker ', of);
       if (r.selectors.some((x) => !x.marker)) declarations(r.declarations, PROPERTIES, '', of);
+      for (const d of r.declarations) if (d.property === '--pagehtml-index-order' && !r.declarations.some((x) => x.property === '--pagehtml-style-name' && /^index 1$/i.test(unquote(x.value.trim())))) bump('--pagehtml-index-order out of the style Index 1', 1, of(d));
     }
     for (const p of s.pages) {
       for (const b of p.boxes) inRule.set(`@page @${b.name} (not in the format)`, of(b));
-      for (const d of p.declarations) if (d.property === 'size') inRule.set(`size in @page ${p.pseudo.trim()}`, of(d));
+      for (const d of p.declarations) if (d.property === 'size') inRule.set(`size in @page ${p.pseudo.trim()}`, of(d)); else if (d.property === '--pagehtml-note-areas' && /margin\(/i.test(d.value)) inRule.set('notes in a margin narrower than they are', of(d));
       pageRules.push({ pseudo: p.pseudo, at: of(p), margins: p.declarations.some((d) => /^margin/.test(d.property)) });
       const sel = pagePseudo(p.pseudo);
       // The rest of a page's rules are the reader's to report: it reads all of them.
@@ -221,7 +245,11 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
 
   // Elements and attributes.
   const attr = (n: HtmlNode, name: string) => n.attrs?.find((a) => a.name === name)?.value;
-  const ids = new Set<string>();
+  let citeStyle: string | undefined;
+  const wordsIn = (n: HtmlNode): string => (n.nodeName === '#text' ? n.value ?? '' : (n.childNodes ?? []).map(wordsIn).join(''));
+  /** What a comment may have in it. */
+  const said = (n: HtmlNode, tell: (what: string, count: number, at?: number) => void) => { if (!n.tagName || isComment(n)) return; if (!IN_COMMENT.has(n.tagName)) { tell(`comment with ${n.tagName} in it`, 1, placeOf(n)); return; } for (const c of n.childNodes ?? []) said(c, tell); };
+  const ids = new Set<string>(), spreads = new Map<string, HtmlNode[]>();
   const links: { n: HtmlNode; to: string }[] = [], notes = new Map<string, HtmlNode>();
   const inline = new Map<string, (number | undefined)[]>();
   const inlineAt = (text: string, at: number | undefined) => { (inline.get(text) ?? inline.set(text, []).get(text)!).push(at); };
@@ -254,7 +282,7 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
       if (inBody && (a.name === 'hidden' || (a.name === PART && opened.has(n)))) continue;
       if (own && a.name === BLOCK_ID && inBody && HOLDS.has(tag)) { if (blockIdOf(a.value) === undefined) bump(`${BLOCK_ID}="${a.value.slice(0, 40)}"`); }
       // What reviewers left: how it looked, and an end that was put in or taken out.
-      else if (own && inBody && isWasAttr(a.name) && LOOKED.has(tag)) { if (a.name === 'data-pagehtml-was') { const said = parseDeclarations(a.value).filter((d) => d.value !== 'unset').map((d) => `${d.property}: ${d.value}`).join('; '); inlineAt(said, undefined); } }
+      else if (own && inBody && isWasAttr(a.name) && LOOKED.has(tag)) { if (a.name === 'data-pagehtml-was') { const said = parseDeclarations(a.value).filter((d) => d.value !== 'unset').map((d) => `${d.property}: ${d.value}`).join('; '); inlineAt(said, -here); } }
       else if (own && inBody && /^data-pagehtml-(author|time)$/.test(a.name) && n.attrs!.some((x) => isWasAttr(x.name))) { /* of the same change */ }
       else if (own && inBody && /^data-pagehtml-end(-author|-time)?$/.test(a.name) && HOLDS.has(tag)) { if (a.name === 'data-pagehtml-end' ? !/^(ins|del)$/.test(a.value) : attr(n, 'data-pagehtml-end') === undefined) bump(`${a.name}="${a.value.slice(0, 40)}"`); }
       else if (own && inBody && isMarkAttr(a.name) && CHANGED.has(tag)) { if (a.name === 'data-pagehtml-change' ? !/^(ins|del)$/.test(a.value) : attr(n, 'data-pagehtml-change') === undefined) bump(`${a.name}="${a.value.slice(0, 40)}"`); }
@@ -262,16 +290,27 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
       else if (own && !own.includes(a.name)) bump(/^on/.test(a.name) ? `script in ${a.name}` : `attribute ${a.name} on ${tag}`);
       else if (own && Object.hasOwn(VALUES, a.name) && !VALUES[a.name](a.value)) bump(`${a.name}="${a.value.slice(0, 40)}"`);
       if (a.name === 'style') inlineAt(a.value, valuePlace(n, 'style', a.value) ?? -here);
+      if (a.name === 'datetime' && !(tag === 'time' ? /^\d{4}-\d\d-\d\d$/ : MOMENT).test(a.value) || a.name === 'datetime' && !isDay(a.value.slice(0, 10))) bump(`datetime="${a.value.slice(0, 40)}" on ${tag}`);
+      if (/^data-pagehtml-((end|change)-)?time$/.test(a.name) && a.value && !MOMENT.test(a.value)) bump(`${a.name}="${a.value.slice(0, 40)}"`);
       if (a.name === 'id') { if (!a.value || /\s/.test(a.value)) bump('id that is empty or has a space'); else if (ids.has(a.value)) bump('id used twice'); ids.add(a.value); }
     }
     here = placeOf(n) ?? here;
-    if (tag === 'math') { readMath(n as MathNode, (what) => bump(`${what} in an equation`)); return; }
+    if (tag === 'math') { readMath(n as MathNode, (what) => bump(`${what} in an equation (not in the format)`)); return; }
     const role = attr(n, 'role');
     if (role !== undefined && ((tag === 'aside' && role !== 'doc-footnote') || (tag === 'section' && role !== 'doc-endnotes') || (tag === 'div' && role !== 'comment') || (tag === 'a' && role !== 'doc-noteref') || (tag === 'span' && !/^(checkbox|textbox|combobox)$/.test(role)))) bump(`role="${role}" on ${tag}`, 1, attrPlace(n, 'role'));
     if ((role === 'textbox' || role === 'combobox') && !attr(n, 'data-pagehtml-field')) bump('field without data-pagehtml-field');
+    if (attr(n, 'data-pagehtml-field') !== undefined && role !== 'textbox' && role !== 'combobox') bump('field without a role');
+    if (role === 'combobox' && attr(n, 'data-pagehtml-field-options') === undefined) bump('field that is a list without data-pagehtml-field-options');
+    if (tag === 'time' && attr(n, 'datetime') === undefined) bump('time without datetime');
+    if ((tag === 'ins' || tag === 'del') && (n.childNodes ?? []).some((c) => c.tagName && AROUND.has(c.tagName))) bump(`${tag} around blocks`);
     if (tag === 'span') {
+      const signs = attr(n, 'data-pagehtml-checkbox-signs'), path = attr(n, 'data-pagehtml-index');
+      if (signs !== undefined && [...signs].length !== 2) bump('checkbox with signs that are not two');
+      if (role === 'checkbox' && [...wordsIn(n)].length !== 1) bump('checkbox whose text is not one sign');
+      if (path && (path.match(/(?:\\.|[^:\\])+/gs) ?? []).length > 9) bump('data-pagehtml-index with more than nine levels');
       const cite = attr(n, 'data-pagehtml-cite'), style = attr(n, 'data-pagehtml-cite-style'), file = attr(n, 'data-pagehtml-file');
       if (cite !== undefined && !readCite(cite)) bump('data-pagehtml-cite that is not a citation');
+      if (cite !== undefined && isCiteStyle(style)) { if (citeStyle !== undefined && citeStyle !== style) bump('data-pagehtml-cite-style that is not the one before it'); citeStyle ??= style; }
       if (style !== undefined && (cite === undefined || !isCiteStyle(style))) bump(`data-pagehtml-cite-style="${style.slice(0, 40)}"`);
       if (file !== undefined && file !== 'name' && file !== 'full') bump(`data-pagehtml-file="${file.slice(0, 40)}"`);
       for (const [a, of] of [['data-pagehtml-index-see', 'data-pagehtml-index'], ['data-pagehtml-formula-format', 'data-pagehtml-formula']]) if (attr(n, a) !== undefined && attr(n, of) === undefined) bump(`${a} without ${of}`);
@@ -288,9 +327,12 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
     if (isReviewRegion(n)) {
       if (++reviews > 1) bump('comments in more than one place');
       if (attr(n, 'hidden') === undefined) bump('comments that are not hidden');
+      const up = (n as { parentNode?: HtmlNode }).parentNode, beside = up?.childNodes ?? [];
+      if (up?.tagName !== 'body' || beside.slice(beside.indexOf(n) + 1).some((x) => x.tagName && x.tagName !== 'script' && !aside.has(x) && !isReviewRegion(x))) bump('comments that are not at the end of the body');
       if ((n.childNodes ?? []).some((x) => (x.tagName ? !isComment(x) : x.nodeName === '#text' && /\S/.test(x.value ?? '')))) bump('something that is no comment among the comments');
     } else if (attr(n, 'hidden') !== undefined && !opened.has(n)) bump(`hidden on ${tag}`, 1, attrPlace(n, 'hidden'));
-    if (isComment(n)) { const up = (n as { parentNode?: HtmlNode }).parentNode; if (isReviewRegion(up)) { if (!attr(n, 'id')) bump('comment without an id'); } else if (!isComment(up) || !isReviewRegion((up as { parentNode?: HtmlNode }).parentNode)) bump('comment out of the comments'); }
+    if (isComment(n)) { const up = (n as { parentNode?: HtmlNode }).parentNode; if (isReviewRegion(up)) { if (!attr(n, 'id')) bump('comment without an id'); } else if (!isComment(up) || !isReviewRegion((up as { parentNode?: HtmlNode }).parentNode)) bump('comment out of the comments');
+      for (const c of n.childNodes ?? []) said(c, bump); }
     if (tag === 'li' && !/^(ol|ul)$/.test((n as { parentNode?: HtmlNode }).parentNode?.tagName ?? '')) bump('li outside a list');
     if (tag === 'meta') {
       const name = attr(n, 'name');
@@ -306,6 +348,7 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
       if (attr(n, BLOCK_ID) !== undefined && tag !== 'tr' && kids.some((c) => c.tagName && TEXT_BLOCKS.has(c.tagName)) && !kids.some((c) => (c.nodeName === '#text' ? /\S/.test(c.value ?? '') : c.tagName && !TEXT_BLOCKS.has(c.tagName)))) bump(`${BLOCK_ID} on ${tag}, which holds blocks and no text`, 1, attrPlace(n, BLOCK_ID));
       if (tag === 'caption' && (n as { parentNode?: HtmlNode }).parentNode?.childNodes?.find((c) => c.tagName) !== n) bump('caption that is not the first in its table');
       if (tag === 'img' && attr(n, 'alt') === undefined) bump('img with no alt');
+      if (tag === 'img' && attr(n, 'data-pagehtml-spread') !== undefined) { const of = attr(n, 'data-pagehtml-spread')!; spreads.set(of, [...(spreads.get(of) ?? []), n]); }
       if (tag === 'thead' && kids.some((r) => r.childNodes?.some((c) => c.tagName === 'td')) && !kids.some((r) => r.childNodes?.some((c) => c.tagName === 'th'))) bump('thead with td alone');
       const to = attr(n, 'href');
       if (tag === 'a' && to?.startsWith('#')) links.push({ n, to: to.slice(1) });
@@ -325,7 +368,7 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
   const trace = /<!--(?:(?!-->)[^])*?(?:file:\/\/|[A-Z]:\\Users\\|\/Users\/|\/home\/)|\s(?:alt|title|class|id)="(?:file:\/\/|[A-Z]:\\Users\\|\/Users\/|\/home\/)/.exec(html);
   if (trace) bump('a path of a machine', 1, trace.index);
   theme = themeOf(css);
-  for (const n of theme.bad) bump(`:root ${n}`, 1, cssAt[0]);
+  for (const n of theme.bad) { const k = css.map((c) => c.includes(`${n}:`)).lastIndexOf(true); bump(`:root ${n}`, 1, k < 0 ? cssAt[0] : cssAt[k] + css[k].lastIndexOf(`${n}:`)); }
   css.forEach((c, k) => sheet(c, cssAt[k]));
   if (!/font-kerning\s*:/.test(css.join('')) && ![...inline.keys()].some((t) => /font-kerning\s*:/.test(t))) bump('no font-kerning', 1, cssAt[0] ?? 0);
   // Each text once, and what is found in it at every place it stands.
@@ -346,31 +389,35 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
   const at = (k: string): unknown[] => {
     const within = (n: HtmlNode) => { for (let x = n.parentNode; x; x = x.parentNode) if (isNoteElement(x)) return true; return false; };
     if (k.startsWith(BLOCK_ID)) return again;
+    if (k === 'comment on no text' || k === 'text that points at a missing comment') { const all: HtmlNode[] = [], see = (n: HtmlNode) => { if (n.tagName) all.push(n); for (const c of n.childNodes ?? []) see(c); }; see(top); const to = new Set(all.flatMap((n) => (attr(n, 'aria-details') ?? '').split(/\s+/))), notes = new Set(all.filter(isComment).map((n) => attr(n, 'id'))); return k === 'comment on no text' ? all.filter((n) => isComment(n) && attr(n, 'id') && !to.has(attr(n, 'id')!)) : all.filter((n) => (attr(n, 'aria-details') ?? '').split(/\s+/).some((id) => id && !notes.has(id))); }
     if (k === 'page reference to a missing target') return links.filter((l) => !ids.has(l.to) && attr(l.n, 'role') === undefined).map((l) => l.n);
     if (k === 'footnote call to a missing note') return links.filter((l) => !ids.has(l.to) || !notes.has(l.to)).filter((l) => attr(l.n, 'role') === 'doc-noteref').map((l) => l.n);
     if (k === 'footnote call inside a footnote') return links.filter((l) => notes.has(l.to) && within(l.n)).map((l) => l.n);
     if (k === 'footnote without a call') return [...notes].filter(([id]) => !links.some((l) => l.to === id && !within(l.n))).map(([, n]) => n);
     return [];
   };
-  const inPages = (k: string) => { if (inRule.has(k)) return inRule.get(k)!; const p = /@page (\S+)/.exec(k)?.[1]; return (p !== undefined ? pageRules.find((x) => x.pseudo === p) : /^pages of/.test(k) ? pageRules.find((x) => x.pseudo && x.margins) : undefined)?.at ?? pageRules[0]?.at ?? cssAt[0] ?? 0; };
+  const inPages = (k: string) => { if (inRule.has(k)) return inRule.get(k)!; const e = /^element\([^)]*\)/.exec(k)?.[0], s = e === undefined ? -1 : css.findIndex((c) => c.includes(e)); if (s >= 0) return cssAt[s] + css[s].indexOf(e!); const p = /@page (\S.*?)(?: \(not|$)/.exec(k)?.[1]; return (p !== undefined ? pageRules.find((x) => x.pseudo === p) : /^pages of/.test(k) ? pageRules.find((x) => x.pseudo && x.margins) : undefined)?.at ?? pageRules[0]?.at ?? cssAt[0] ?? 0; };
   const told = new Set(found.map((f) => f.what));
   for (const [k, n] of r.tree.found ?? []) {
     // A value of a page rule: its declaration was told above, where it stands.
-    if (k.startsWith('@page ') && told.has(k)) continue;
+    if (/^@page |^--pagehtml-note-areas|^comments? |in an equation/.test(k) && told.has(k)) continue;
     const nodes = r.tree.foundAt?.get(k) ?? at(k);
     for (let i = 0; i < n; i++) bump(k, 1, nodes.length ? placeOf(nodes[Math.min(i, nodes.length - 1)]) : inPages(k));
   }
   // A link to nothing, but for calls and references, which are told above.
   for (const { n, to } of links) if (to && !ids.has(to) && attr(n, 'role') !== 'doc-noteref') deadLinks.push(n);
   const look = r.tree.look!;
+  for (const all of spreads.values()) if (all.length !== 2) for (const n of all) bump('data-pagehtml-spread that is not on two images', 1, placeOf(n));
+  const quotes = new Map<HtmlNode, HtmlNode[]>();
   const refs = new Set<unknown>(), textIn = (el: Element): string => el.children.map((x) => (typeof x === 'string' ? x : textIn(x))).join('');
   const tableSaid = /border-spacing|border-collapse|table-layout/.test(css.join('') + [...inline.keys()].join(''));
   const bidiSaid = (css.join('') + [...inline.keys()].join('')).includes('unicode-bidi');
-  const visit = (el: Element, inBody: boolean) => {
+  const visit = (el: Element, inBody: boolean, running = false) => {
     const c = look.computed(el), t = el.tag;
     here = placeOf(el.src) ?? here;
     if (c.display === 'none' || t === 'math') return;
     if (t === 'a' && el.attrs.href?.startsWith('#') && /^target-counter/.test(c.content)) { refs.add(el.src); if (!/\S/.test(textIn(el))) bump('a page reference with no text'); }
+    if (t === 'a' && el.attrs.href?.startsWith('#') && /^target-text/.test(c.content)) { const n = el.src as HtmlNode, b = blockOf(n); if (b) quotes.set(b, [...(quotes.get(b) ?? []), n]); }
     if (t === 'a' && el.attrs.href?.startsWith('#') && notes.has(el.attrs.href.slice(1)) && el.attrs.role === undefined) bump('a call that does not say it is one');
     if (inBody && t !== 'table' && tableSaid) for (const d of look.cascade.declared(el)) if (/^(border-spacing|border-collapse|table-layout)$/.test(d.property) && !(d.property === 'table-layout' && c.tableLayout === 'fixed')) bump(`${d.property} on ${t}`);
     // Only a call of a note stands apart from the direction of the text around it.
@@ -384,6 +431,11 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
     if (inBody || t === 'body' || t === 'html') {
       const beside = flow && (c.float === 'left' || c.float === 'right');
       const on = flow && c.absolute;
+      if (c.running && el.parent?.tag !== 'body') bump('position: running on what is no child of body');
+      if (running && (c.columnCount ?? 1) > 1) bump('columns in a running element');
+      if (running && [c.breakBefore, c.breakAfter].some((b) => /^(page|left|right|recto|verso)$/.test(b))) bump('a page break in a running element');
+      if (t === 'table' && c.writingMode === 'vertical-rl') bump('writing-mode: vertical-rl on table');
+      if (beside && !['table', 'div', 'aside', 'img'].includes(t)) over('float');
       if (c.absolute && !flow && t !== 'img' || on && t !== 'div') over('position: absolute');
       if (c.minHeight && !beside && !on) over('min-height');
       else if (c.alignContent === 'space-between' ? !((c.columnCount ?? 1) > 1) : c.alignContent !== 'start' && !beside && !on) over('align-content');
@@ -415,9 +467,20 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
       if (c.writingMode && c.writingMode !== 'horizontal-tb' && !CELLS.has(t) && t !== 'table') over('writing-mode');
       if (c.float === 'footnote' && (flow || t === 'img')) over('float: footnote');
     }
-    for (const ch of el.children) if (typeof ch !== 'string') visit(ch, inBody || t === 'body');
+    for (const ch of el.children) if (typeof ch !== 'string') visit(ch, inBody || t === 'body', running || !!c.running);
   };
   visit(look.root, false);
+  // A text that says itself, also by way of another.
+  if (quotes.size) {
+    const byId = new Map<string, HtmlNode>(), see = (n: HtmlNode) => { const id = attr(n, 'id'); if (id && !byId.has(id)) byId.set(id, n); for (const c of n.childNodes ?? []) see(c); };
+    see(top);
+    const to = (a: HtmlNode) => { const n = byId.get(attr(a, 'href')!.slice(1)); return n && blockOf(n); };
+    for (const [b, all] of quotes) for (const a of all) {
+      const seen = new Set<HtmlNode>(), next = [to(a)];
+      for (let n = next.pop(); n; n = next.pop()) if (!seen.has(n)) { seen.add(n); for (const x of quotes.get(n) ?? []) next.push(to(x)); }
+      if (seen.has(b)) bump('a reference to a text that holds it', 1, placeOf(a));
+    }
+  }
   for (const n of deadLinks) if (!refs.has(n)) bump('a link to nothing in the file', 1, placeOf(n));
   for (const [name, said, at] of boxes) { here = at; const c = look.cascade.computeDeclarations(said, look.computed(look.root)); if ('factor' in c.lineHeight && c.lineHeight.normal) bump(`@${name} with no line-height`); }
 
@@ -433,6 +496,7 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
     return list ? (placeOf(top) ?? 0) + list.index : pageRules[0]?.at ?? cssAt[0] ?? 0;
   };
   // A mark that no font has, where every letter it is on has the two of them as one character (font-precomposed).
+  fieldsTwice(top, (n) => bump('field name that another field has', 1, placeOf(n)));
   let written: string | undefined;
   const wordsOf = (n: HtmlNode): string => (n.nodeName === '#text' ? n.value ?? '' : n.tagName === 'style' || n.tagName === 'script' ? '' : (n.childNodes ?? []).map(wordsOf).join(''));
   const composed = (cp: number, covers: (cp: number) => boolean) => {
@@ -445,6 +509,8 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
   for (const f of faces) if (!f.embeddable) bump((f as { unsure?: boolean }).unsure ? `font ${f.family} does not say that it may be embedded` : `font ${f.family} may not be embedded`, 1, faceAt.get(f.family.toLowerCase()) ?? cssAt[0] ?? 0);
   for (const { style, chars } of usage(new Doc(r.blocks), r.page).values()) {
     const chain = style.fontFamily.filter((f) => !GENERIC.has(f.toLowerCase())).map((f) => pick(faces.filter((x) => x.family.toLowerCase() === f.toLowerCase()), style.fontWeight, style.fontStyle === 'italic'));
+    // An equation takes its letters from any font of the file: from the one with the numbers of mathematics before the text's.
+    if (style.key.endsWith('\u0000math')) chain.push(faces);
     const covers = (cp: number) => chain.some((fs) => fs.some((f) => inRange(ranges(f.unicodeRange), cp) && f.covers(cp)));
     const missing = [...chars].filter((cp) => !INVISIBLE(cp) && !covers(cp) && !composed(cp, covers));
     // A file with no font in it is a good file, and is not sealed: how its lines break is up to what the reader has.

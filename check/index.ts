@@ -15,7 +15,7 @@ export interface Report {
   /** No rule is broken. Advice does not count. */
   valid: boolean;
   findings: Finding[];
-  /** The rules for a writer that no program can hold this file against, or that were not asked for. */
+  /** The rules of the core for a writer that no program can hold this file against, or that were not asked for. */
   untested: string[];
   /** Fonts that could not be read, so their rules were not checked. */
   unread: { family: string; why: string }[];

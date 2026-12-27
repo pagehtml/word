@@ -239,7 +239,7 @@ export function parseNoteAreas(v: string): NotePlan | null | undefined {
 /** The areas `--pagehtml-note-areas` names: the rows at the foot of the page, and those in the margin. */
 export interface NotePlan { rows: string[][]; margin: { name: string; side: MarginSide }[]; /** Around the text: also the first of `rows`. */ around?: string[] }
 /** How wide an area in the margin is, and how far from the text, where nobody said. */
-const ASIDE = { width: 18 * PX_PER_MM, gap: 3 * PX_PER_MM };
+const ASIDE = { width: (18 * 96) / 25.4, gap: (3 * 96) / 25.4 };
 
 export function readPageSetup(cascade: Cascade, root: Computed, inline: (c: Computed) => InlineStyle, bump: (k: string) => void): PageSetup {
   const rules = cascade.pages.map((r) => ({ rule: r, sel: pagePseudo(r.pseudo) }));
@@ -329,6 +329,7 @@ export function readPageSetup(cascade: Cascade, root: Computed, inline: (c: Comp
     ...(name !== null && rules.some(({ sel }) => sel?.name === name && sel.opens) ? { openLeft: kind(false, false, name, true), openRight: kind(false, true, name, true) } : {}),
     ...(rules.some(({ sel }) => sel?.blank && (!sel.name || sel.name === name)) ? { blankLeft: kind(false, false, name, false, true), blankRight: kind(false, true, name, false, true) } : {}) });
   setup.kinds = kinds(null);
+  let narrow = false;
   for (const { sel } of rules) if (sel?.name && !setup.named[sel.name]) setup.named[sel.name] = kinds(sel.name);
   for (const [name, s] of Object.entries(sizes)) if (s.width !== null && s.height !== null && (Math.abs(s.width - (setup.width ?? 0)) > 0.05 || Math.abs(s.height - (setup.height ?? 0)) > 0.05)) setup.named[name].size = { width: s.width, height: s.height };
   // The pages of one name have one column width (the format, "עמודים").
@@ -338,10 +339,11 @@ export function readPageSetup(cascade: Cascade, root: Computed, inline: (c: Comp
     if (new Set(Object.values(k as Record<string, PageKind>).map((x) => JSON.stringify(x.areas ? [x.areas.rows, x.areas.gap, x.areas.margin, x.areas.around, Object.values(x.areas.of).map((a) => a.columns)] : x.notes?.columns))).size > 1) bump('pages of one name with other columns of notes (one is used)');
     for (const x of Object.entries(k as Record<string, PageKind>)) for (const m of Object.values(x[1].areas?.margin ?? {})) {
       const right = /right/i.test(x[0]), side = m.side === 'left' || (m.side === 'outer') !== right ? (m.side === 'right' ? 'right' : 'left') : 'right';
-      if (m.gap + m.width > (x[1].margin[side] ?? 0) + 0.05) bump('notes in a margin narrower than they are');
+      if (m.gap + m.width > (x[1].margin[side] ?? 0) + 0.05) narrow = true;
     }
     if (Math.max(...widths) - Math.min(...widths) > 0.05) { bump('pages of one name with different widths (one is used)'); break; }
   }
+  if (narrow) bump('notes in a margin narrower than they are');
   return setup;
 }
 

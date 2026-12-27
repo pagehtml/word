@@ -27,7 +27,7 @@ export class Forms {
   }
   private tag(xml: string, k: number): string {
     return xml.replace(RUN, (r) => {
-      if (!/<w:t[ >]|<w:tab\/>|<w:br\/>/.test(r)) return r;
+      if (!/<w:t[ >]|<w:tab\/>|<w:br\/>|<w:drawing[ >]|<w:pict[ >]/.test(r)) return r;
       return /^<w:r(?: [^>]*)?>\s*<w:rPr>/.test(r) ? r.replace('<w:rPr>', `<w:rPr><w:fld w:k="${k}"/>`) : r.replace(/<w:rPr\s*\/>/, '').replace(/^<w:r(?: [^>]*)?>/, (o) => `${o}<w:rPr><w:fld w:k="${k}"/></w:rPr>`);
     });
   }

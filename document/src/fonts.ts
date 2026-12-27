@@ -65,7 +65,7 @@ export interface FontSource {
 /** The app's font for equations: one with a MATH table. */
 export const MATH_FONT = 'STIX Two Math';
 /** Every letter an equation may draw: a minus is not a hyphen there, and one letter of a name leans. */
-const lettersOf = (m: MathEl): string => (m.text !== undefined ? `${m.text}${m.tag === 'mi' ? styledText(m.text, 'italic') : ''}` : m.kids.map(lettersOf).join('')) + (m.tag === 'math' ? '−√' : '');
+const lettersOf = (m: MathEl): string => (m.text !== undefined ? m.tag === 'mi' && [...m.text].length === 1 && m.attrs?.mathvariant !== 'normal' ? styledText(m.text, 'italic') : m.tag === 'mo' ? m.text.replace(/-/g, '−') : m.text : m.kids.map(lettersOf).join('')) + (/^(msqrt|mroot)$/.test(m.tag) ? '√' : '');
 export const GENERIC = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'math', 'emoji', 'fangsong']);
 const MIME_FORMAT: Record<string, EmbeddedFont['format']> = { 'font/woff2': 'woff2', 'font/woff': 'woff', 'application/font-woff': 'woff', 'font/ttf': 'truetype', 'font/otf': 'opentype', 'application/x-font-ttf': 'truetype', 'font/sfnt': 'truetype' };
 

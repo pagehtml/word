@@ -43,6 +43,7 @@ export function themeOf(css: readonly string[]): Theme {
   };
   for (const [name, v] of said) {
     if (isInk(name, v)) continue;
+    if (name.startsWith('--pagehtml-ink-')) { theme.bad.push(name); continue; }
     if (name === '--pagehtml-hebrew-numbers' && /^\s*(none|clean)\s*$/.test(v)) { if (v.trim() === 'clean') theme.clean = true; continue; }
     const hex = hexOf(v, [name]);
     if (hex) theme.colors.set(name, { css: v, hex });

@@ -112,6 +112,15 @@ export function readSvg(src: string): Svg | null {
   return hit;
 }
 
+/** What each element of a drawing may have, besides its paint. */
+const DRAWN: Record<string, string> = {
+  svg: 'viewbox width height preserveaspectratio', g: '', defs: '', path: 'd', line: 'x1 y1 x2 y2', polyline: 'points', polygon: 'points', circle: 'cx cy r', ellipse: 'cx cy rx ry',
+  rect: 'x y width height rx ry', image: 'x y width height href xlink:href preserveaspectratio', text: 'x y', textpath: 'href xlink:href startoffset data-pagehtml-art',
+};
+const PAINTED = /^(transform|opacity|color|fill|stroke|(fill|stroke)-opacity|fill-rule|stroke-(width|dasharray|linecap|linejoin)|font-(size|family|weight|style)|text-anchor|direction)$/;
+/** What says nothing of how it looks. */
+const SILENT = /^(id|class|role|version|baseprofile|xmlns(:.*)?|xml:.*|data-.*|aria-.*)$/;
+
 export function svgOf(text: string): Svg | null {
   const root = ((parseFragment(text.replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>/gi, '')) as unknown as Node).childNodes ?? []).find((n) => n.tagName === 'svg');
   if (!root) return null;
@@ -124,6 +133,13 @@ export function svgOf(text: string): Svg | null {
   const lose = (what: string) => { if (!out.lost.includes(what)) out.lost.push(what); };
   type Paint = Record<string, string>;
   const PAINT = ['fill', 'stroke', 'fill-opacity', 'stroke-opacity', 'stroke-width', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'fill-rule', 'color', 'font-size', 'font-family', 'font-weight', 'font-style', 'text-anchor', 'direction'];
+  const check = (n: Node) => {
+    const tag = n.tagName?.toLowerCase(), own = tag === undefined ? undefined : DRAWN[tag];
+    if (own === undefined) return;
+    for (const a of n.attrs ?? []) { const k = a.name.toLowerCase(); if (!own.split(' ').includes(k) && !PAINTED.test(k) && (k === 'data-pagehtml-art' || !SILENT.test(k))) lose(`${a.name} on ${n.tagName}`); }
+    for (const c of n.childNodes ?? []) check(c);
+  };
+  check(root);
   const named = new Map<string, string>();
   const name = (n: Node) => { for (const c of n.childNodes ?? []) { const id = attr(c, 'id'), d = attr(c, 'd'); if (id && d) named.set(id, d); name(c); } };
   name(root);
