@@ -1,0 +1,607 @@
+{
+  "read.footnote": "Footnote",
+  "read.endnote": "Endnote",
+  "read.cell": "Table, row {row}, column {col}",
+  "read.heading": "Heading level {level}",
+  "read.item": "List item",
+  "read.paragraph": "Paragraph",
+  "read.note-call": "Note reference {number}",
+  "read.has-comment": "There is a comment here",
+  "read.page": "Page {n}",
+  "read.searching": "Searching…",
+  "read.no-suggestions": "No suggestions",
+  "read.spell-ignore": "Ignore in this document",
+  "read.spell-learn": "Add to dictionary",
+  "read.spell-menu.label": "Corrections for {text}",
+  "mark.direction": "The paragraph direction is different",
+  "mark.align": "The paragraph alignment is different",
+  "mark.number-of-item": "The number or bullet of the item is different",
+  "mark.not-found": "A paragraph whose text was not found after the conversion. The mark is at the end of the paragraph before it",
+  "mark.other-number": "A number that Word counts differently",
+  "open.has-code": "The file did not open: it has code that cannot be removed.",
+  "open.too-deep": "The file did not open: elements in it are nested more than 512 levels deep.",
+  "open.docx-too-big": "The Word file is too large to open.",
+  "open.old-doc": "An old {doc} file, or a Word file with a password. Save it again in Word as {docx}, without a password.",
+  "open.not-a-document": "This is neither a PageHTML file nor a Word file.",
+  "open.docx-broken": "The Word file did not open: it is damaged, or it has a structure that the converter does not recognize.",
+  "open.too-big": "The file is too large to open.",
+  "table-style.table-grid": "Grid",
+  "table-style.grid-light": "Light grid",
+  "table-style.grid-bands": "Banded grid",
+  "table-style.list-lines": "Lines",
+  "table-style.dark-head": "Solid",
+  "theme-color.text-1": "Text",
+  "theme-color.background-1": "Background",
+  "theme-color.text-2": "Text 2",
+  "theme-color.background-2": "Background 2",
+  "theme-color.accent": "Accent {n}",
+  "theme-color.link": "Link",
+  "theme-color.link-visited": "Visited link",
+  "import.chart-3d": "A 3-D chart was drawn flat",
+  "import.chart-trend": "A trendline or error bars in a chart were not drawn",
+  "import.broken": "The Word file is damaged: part of its content is cut off or missing. You can try to open it in Word and save it again.",
+  "import.not-docx": "This is not a docx file. An old {doc} file has to be saved again in Word as {docx}.",
+  "import.comments": {
+    "one": "1 comment was imported with its replies.",
+    "other": "{count} comments were imported with their replies."
+  },
+  "import.comments-lost": {
+    "one": "1 comment was not imported because there is no place for it in the text.",
+    "other": "{count} comments were not imported because there is no place for them in the text."
+  },
+  "import.text-boxes": {
+    "one": "1 text box is placed at the position Word sets for it.",
+    "other": "{count} text boxes are placed at the positions Word sets for them."
+  },
+  "import.shapes": {
+    "one": "1 shape was imported as a drawing.",
+    "other": "{count} shapes were imported as drawings."
+  },
+  "import.shapes-unknown": {
+    "one": "1 shape of a type that is not known here was imported as a rectangle.",
+    "other": "{count} shapes of types that are not known here were imported as rectangles."
+  },
+  "import.linked-boxes": "{runs} text boxes whose text flows from one to the next were imported linked, as in Word.",
+  "import.linked-boxes-apart": {
+    "one": "1 continuation box of a single piece of text was not joined to the box before it: the order of the boxes in the file differs from the order of the text.",
+    "other": "{count} continuation boxes of a single piece of text were not joined to the boxes before them: the order of the boxes in the file differs from the order of the text."
+  },
+  "import.word-art": {
+    "one": "1 piece of text that Word stretches to the size of a shape (WordArt) was imported as regular text in the closest size.",
+    "other": "{count} pieces of text that Word stretches to the size of a shape (WordArt) were imported as regular text in the closest size."
+  },
+  "import.charts": {
+    "one": "1 chart was imported as a drawing, for display: the numbers behind it were not imported.",
+    "other": "{count} charts were imported as drawings, for display: the numbers behind them were not imported."
+  },
+  "import.diagrams": {
+    "one": "1 SmartArt graphic was imported as a drawing, for display.",
+    "other": "{count} SmartArt graphics were imported as drawings, for display."
+  },
+  "import.drawings-as-picture": {
+    "one": "1 drawing (chart, SmartArt or ink) is of a type that is not shown here, and the picture that Word saved was imported in its place.",
+    "other": "{count} drawings (charts, SmartArt or ink) are of types that are not shown here, and the pictures that Word saved were imported in their place."
+  },
+  "import.lost-charts": {
+    "one": "1 chart was not imported: this type is not shown here, and the file has no picture of it. You can paste it in Word as a picture.",
+    "other": "{count} charts were not imported: these types are not shown here, and the file has no pictures of them. You can paste them in Word as pictures."
+  },
+  "import.lost-charts-in-group": {
+    "one": "1 chart in a group of drawings was not imported: this type is not shown here, and the file has no picture of it. You can paste it in Word as a picture.",
+    "other": "{count} charts in groups of drawings were not imported: these types are not shown here, and the file has no pictures of them. You can paste them in Word as pictures."
+  },
+  "import.lost-diagrams": {
+    "one": "1 SmartArt graphic was not imported: this type is not shown here, and the file has no picture of it. You can paste it in Word as a picture.",
+    "other": "{count} SmartArt graphics were not imported: these types are not shown here, and the file has no pictures of them. You can paste them in Word as pictures."
+  },
+  "import.lost-diagrams-in-group": {
+    "one": "1 SmartArt graphic in a group of drawings was not imported: this type is not shown here, and the file has no picture of it. You can paste it in Word as a picture.",
+    "other": "{count} SmartArt graphics in groups of drawings were not imported: these types are not shown here, and the file has no pictures of them. You can paste them in Word as pictures."
+  },
+  "import.lost-ink": {
+    "one": "1 ink drawing was not imported: this type is not shown here, and the file has no picture of it. You can paste it in Word as a picture.",
+    "other": "{count} ink drawings were not imported: this type is not shown here, and the file has no pictures of them. You can paste them in Word as pictures."
+  },
+  "import.lost-ink-in-group": {
+    "one": "1 ink drawing in a group of drawings was not imported: this type is not shown here, and the file has no picture of it. You can paste it in Word as a picture.",
+    "other": "{count} ink drawings in groups of drawings were not imported: this type is not shown here, and the file has no pictures of them. You can paste them in Word as pictures."
+  },
+  "import.lost-parts": {
+    "one": "1 component was not imported: this type is not shown here, and the file has no picture of it. You can paste it in Word as a picture.",
+    "other": "{count} components were not imported: these types are not shown here, and the file has no pictures of them. You can paste them in Word as pictures."
+  },
+  "import.lost-parts-in-group": {
+    "one": "1 component in a group of drawings was not imported: this type is not shown here, and the file has no picture of it. You can paste it in Word as a picture.",
+    "other": "{count} components in groups of drawings were not imported: these types are not shown here, and the file has no pictures of them. You can paste them in Word as pictures."
+  },
+  "import.boxes-in-cells": {
+    "one": "1 text box inside a cell or another box was imported as regular text.",
+    "other": "{count} text boxes inside a cell or another box were imported as regular text."
+  },
+  "import.details.title": "title",
+  "import.details.subject": "subject",
+  "import.details.keywords": "keywords",
+  "import.details.description": "comments",
+  "import.details.category": "category",
+  "import.headings-by-style": {
+    "one": "1 heading was recognized by its style in Word{styles}.",
+    "other": "{count} headings were recognized by their styles in Word{styles}."
+  },
+  "import.headings-by-look": {
+    "one": "The file has no heading styles, so 1 heading was recognized by its look (large, or bold and centered). It is worth checking.",
+    "other": "The file has no heading styles, so {count} headings were recognized by their look (large, or bold and centered). They are worth checking."
+  },
+  "import.notes-in-letters": "with letters",
+  "import.notes-in-word-format": "in Word's format",
+  "import.notes-by-section": "restarting in each section",
+  "import.notes-by-page": "restarting on each page",
+  "import.notes-numbered": "Footnotes are numbered as in Word: {how}.",
+  "import.notes-not-numbered": "Footnote numbering was not matched to Word: the notes are numbered continuously.",
+  "import.look": "The font, size, color, spacing and indents were imported as in Word.",
+  "import.fonts-replaced": "Fonts that are not allowed to be embedded in a file were replaced with similar free fonts: {fonts}{more}.",
+  "import.bar-tabs": {
+    "one": "In Word, 1 paragraph has a vertical line at a tab stop. The line was not imported.",
+    "other": "In Word, {count} paragraphs have a vertical line at a tab stop. The lines were not imported."
+  },
+  "import.fancy-lines": {
+    "one": "In Word, 1 place has a line of a type that does not exist here (such as dash-dot or thick and thin). It was imported as the closest line.",
+    "other": "In Word, {count} places have lines of types that do not exist here (such as dash-dot or thick and thin). Each was imported as the closest line."
+  },
+  "import.drop-caps": {
+    "one": "1 drop cap is placed beside its paragraph, as in Word.",
+    "other": "{count} drop caps are placed beside their paragraphs, as in Word."
+  },
+  "import.framed-paragraphs": {
+    "one": "1 frame of paragraphs is placed beside the text, as in Word.",
+    "other": "{count} frames of paragraphs are placed beside the text, as in Word."
+  },
+  "import.floating-paragraphs": {
+    "one": "1 paragraph in a floating frame was imported as a regular paragraph in the place where it is written.",
+    "other": "{count} paragraphs in a floating frame were imported as regular paragraphs in the place where they are written."
+  },
+  "import.vertical-cells": {
+    "one": "1 cell with vertical text was imported in the regular direction.",
+    "other": "{count} cells with vertical text were imported in the regular direction."
+  },
+  "import.page-background": "In Word, there is a picture, a pattern or a gradient behind the pages. Only the background color was imported.",
+  "import.picture-bullets": {
+    "one": "1 picture bullet was imported as a circle.",
+    "other": "{count} picture bullets were imported as circles."
+  },
+  "import.letter-effects": {
+    "one": "1 text effect that does not exist here (reflection, 3-D or gradient fill) was not imported. The text itself was.",
+    "other": "{count} text effects that do not exist here (reflection, 3-D or gradient fill) were not imported. The text itself was."
+  },
+  "import.unproofed": {
+    "one": "1 character excluded from the spelling check in Word: the text was imported, and the setting was not. The spelling checker will check it too.",
+    "other": "{count} characters excluded from the spelling check in Word: the text was imported, and the setting was not. The spelling checker will check them too."
+  },
+  "import.details-lost": "File properties from Word ({details}) were not imported. They are not visible on the page.",
+  "import.written-numbers": {
+    "one": "1 number was imported as it is written in Word, and will not change when a paragraph is added before it: its numbering format does not exist here.",
+    "other": "{count} numbers were imported as they are written in Word, and will not change when a paragraph is added before them: their numbering format does not exist here."
+  },
+  "import.form-fields": {
+    "one": "1 form field was imported.",
+    "other": "{count} form fields were imported."
+  },
+  "import.index-marks": {
+    "one": "1 index entry was imported, and the index is rebuilt from it when updated.",
+    "other": "{count} index entries were imported, and the index is rebuilt from them when updated."
+  },
+  "import.citations": {
+    "one": "1 citation was imported with its source.",
+    "other": "{count} citations were imported with their sources."
+  },
+  "import.formulas": {
+    "one": "1 table calculation was imported.",
+    "other": "{count} table calculations were imported."
+  },
+  "import.merge-fields": {
+    "one": "1 merge field was imported.",
+    "other": "{count} merge fields were imported."
+  },
+  "import.index-marks-lost": {
+    "one": "1 index entry was not imported: its paragraph has no words.",
+    "other": "{count} index entries were not imported: their paragraphs have no words."
+  },
+  "import.index-ranges": {
+    "one": "1 index entry covers several pages. The first page was imported.",
+    "other": "{count} index entries cover several pages. The first page was imported."
+  },
+  "import.index-lines": {
+    "one": "In 1 line of the index, the page numbers were imported as text. Updating the index rebuilds them.",
+    "other": "In {count} lines of the index, the page numbers were imported as text. Updating the index rebuilds them."
+  },
+  "import.citations-as-text": {
+    "one": "1 citation was imported as text: its source is not in the file.",
+    "other": "{count} citations were imported as text: their sources are not in the file."
+  },
+  "import.wide-fields": {
+    "one": "1 content control with several paragraphs or a table: its content was imported, and it is not a form field.",
+    "other": "{count} content controls with several paragraphs or a table: their content was imported, and they are not form fields."
+  },
+  "import.checkboxes": {
+    "one": "1 checkbox was imported, and clicking it checks it.",
+    "other": "{count} checkboxes were imported, and clicking them checks them."
+  },
+  "import.numbered-headings": {
+    "one": "1 numbered heading was given the number that Word gives it (such as \"Chapter 1\").",
+    "other": "{count} numbered headings were given the numbers that Word gives them (such as \"Chapter 1\")."
+  },
+  "import.contents": "The table of contents was imported, and its page numbers update automatically. A new heading is added to it with the update command.",
+  "import.page-references": {
+    "one": "1 page reference (\"see p. …\") points to the page in the book.",
+    "other": "{count} page references (\"see p. …\") point to the pages in the book."
+  },
+  "import.caption-numbers": {
+    "one": "1 caption number updates automatically, as in Word.",
+    "other": "{count} caption numbers update automatically, as in Word."
+  },
+  "import.hebrew-lists": {
+    "one": "1 list is numbered with Hebrew letters, as in Word.",
+    "other": "{count} lists are numbered with Hebrew letters, as in Word."
+  },
+  "import.hidden": {
+    "one": "1 piece of text that is hidden in Word was imported hidden: it is in the file and not on the page.",
+    "other": "{count} pieces of text that are hidden in Word were imported hidden: they are in the file and not on the page."
+  },
+  "import.images-sized": "{sized} images have the size and shape that they were given in Word (up to the width of the page).",
+  "import.images-own-size": {
+    "one": "1 image was imported at its original size: no size was set in Word.",
+    "other": "{count} images were imported at their original size: no size was set in Word."
+  },
+  "import.images-beside": {
+    "one": "1 image is placed beside the text or between the lines, as in Word.",
+    "other": "{count} images are placed beside the text or between the lines, as in Word."
+  },
+  "import.images-on-page": {
+    "one": "1 image or drawing has its own position on the page, in front of the text or behind it, as in Word.",
+    "other": "{count} images and drawings have their own position on the page, in front of the text or behind it, as in Word."
+  },
+  "import.images-tight": {
+    "one": "1 image has text that wraps around its shape in Word: here the text wraps around a rectangle.",
+    "other": "{count} images have text that wraps around their shape in Word: here the text wraps around a rectangle."
+  },
+  "import.images-in-text": {
+    "one": "1 floating image was imported into the text, where it is anchored in Word.",
+    "other": "{count} floating images were imported into the text, where they are anchored in Word."
+  },
+  "import.images-cropped": {
+    "one": "1 image that was cropped in Word was imported whole.",
+    "other": "{count} images that were cropped in Word were imported whole."
+  },
+  "import.images-toned": {
+    "one": "1 image that Word recolored (two colors, black and white, or contrast) was imported in grayscale or in its original colors.",
+    "other": "{count} images that Word recolored (two colors, black and white, or contrast) were imported in grayscale or in their original colors."
+  },
+  "import.images-lost": {
+    "one": "1 image was not imported (in a drawing group, or with no image file).",
+    "other": "{count} images were not imported (in a drawing group, or with no image file)."
+  },
+  "import.images-format": {
+    "one": "1 image is in a format that is not shown (such as EMF or WMF). It is best to save it in Word as PNG.",
+    "other": "{count} images are in a format that is not shown (such as EMF or WMF). It is best to save them in Word as PNG."
+  },
+  "import.fixed-places": {
+    "one": "1 object that Word places at a fixed height on the page is positioned next to its paragraph.",
+    "other": "{count} objects that Word places at a fixed height on the page are positioned next to their paragraphs."
+  },
+  "import.boxes-lost": {
+    "one": "1 text box was not imported into the book ({letters} letters).",
+    "other": "{count} text boxes were not imported into the book ({letters} letters)."
+  },
+  "import.boxes-as-paragraphs": {
+    "one": "1 text box: its text was imported as a regular paragraph, and not as a text box.",
+    "other": "{count} text boxes: their text was imported as regular paragraphs, and not as text boxes."
+  },
+  "import.shapes-lost": {
+    "one": "1 shape (an arrow, a frame or a line) was not imported.",
+    "other": "{count} shapes (arrows, frames or lines) were not imported."
+  },
+  "import.rules-lost": {
+    "one": "1 horizontal line was not imported.",
+    "other": "{count} horizontal lines were not imported."
+  },
+  "import.smart-art-lost": {
+    "one": "1 SmartArt graphic was not imported.",
+    "other": "{count} SmartArt graphics were not imported."
+  },
+  "import.graphs-lost": {
+    "one": "1 Word chart of a type that is not shown here was not imported. You can paste it in Word as a picture.",
+    "other": "{count} Word charts of types that are not shown here were not imported. You can paste them in Word as pictures."
+  },
+  "import.equations-lost": {
+    "one": "1 equation was not imported.",
+    "other": "{count} equations were not imported."
+  },
+  "import.tracked": "The file has tracked changes ({count}). They were imported as changes that you can accept or reject.",
+  "import.tracked-sections": "Changes to section settings ({count}) were imported as if they were accepted.",
+  "import.coverage": "{coverage}% of the text of the file was imported.",
+  "import.slanted-fraction": "Skewed fraction: imported on one line",
+  "import.equation-part": "Unknown equation part ({name})",
+  "import.heads": "The headers, footers and page numbers were imported as in Word.",
+  "import.sections": {
+    "one": "1 Word section: its page size, margins, columns, headers and footers were imported.",
+    "other": "{count} Word sections: the page size, margins, columns, headers and footers of each section were imported."
+  },
+  "import.later": {
+    "one": "1 section that starts in the middle of a page changes the page header in Word from the next page on. Here the header does not change.",
+    "other": "{count} sections that start in the middle of a page change the page header in Word from the next page on. Here the header does not change."
+  },
+  "import.titles": {
+    "one": "In 1 section the first page is different in Word. Here it is like the rest of the section.",
+    "other": "In {count} sections the first page is different in Word. Here it is like the other pages of the section."
+  },
+  "import.again": {
+    "one": "In 1 section Word starts the page numbers at a number set in the middle of a page, or at 0. Here they continue in sequence.",
+    "other": "In {count} sections Word starts the page numbers at a number set in the middle of a page, or at 0. Here they continue in sequence."
+  },
+  "import.turned": {
+    "one": "In 1 section the whole page is written vertically, top to bottom, as in Word.",
+    "other": "In {count} sections all the pages are written vertically, top to bottom, as in Word."
+  },
+  "import.stays": {
+    "one": "In 1 section Word writes the whole page top to bottom, with upright letters. Here it is written in regular lines.",
+    "other": "In {count} sections Word writes all the pages top to bottom, with upright letters. Here they are written in regular lines."
+  },
+  "import.page-border": "The page border was imported as a similar line or similar drawings: in Word it is a special line or Microsoft drawings.",
+  "import.section-inside-page": "A section that starts in the middle of a page and has a different vertical alignment or different line numbering is treated like the section that starts the page.",
+  "import.head-images-lost": "Images or watermarks placed on the page from a header or footer were not imported.",
+  "import.head-boxes-lost": "A text box in a header or footer was not imported.",
+  "import.head-boxes-as-text": "A text box in a header or footer was imported as regular text.",
+  "import.directions": {
+    "one": "1 piece of text with its own direction inside a line: the words were imported, and the direction is set by the letters.",
+    "other": "{count} pieces of text with their own direction inside a line: the words were imported, and the direction is set by the letters."
+  },
+  "import.separate-parts": {
+    "one": "1 part of the document is stored in it as a separate file and was not imported. Opening and saving the document in Word turns it into text.",
+    "other": "{count} parts of the document are stored in it as separate files and were not imported. Opening and saving the document in Word turns them into text."
+  },
+  "import.fit-text": {
+    "one": "1 piece of text that Word squeezes into a fixed width: here the text has its regular width.",
+    "other": "{count} pieces of text that Word squeezes into a fixed width: here the text has its regular width."
+  },
+  "import.no-wrap": {
+    "one": "1 cell with no text wrapping in Word: here long text in it wraps to new lines.",
+    "other": "{count} cells with no text wrapping in Word: here long text in them wraps to new lines."
+  },
+  "import.patterns": {
+    "one": "1 background with a pattern of stripes or dots: a solid color was imported.",
+    "other": "{count} backgrounds with a pattern of stripes or dots: solid colors were imported."
+  },
+  "import.diagonal-lines": {
+    "one": "1 diagonal line in a cell was not imported.",
+    "other": "{count} diagonal lines in cells were not imported."
+  },
+  "import.text-alignment": {
+    "one": "In 1 paragraph, Word aligns letters of different sizes vertically. Here they sit on one baseline.",
+    "other": "In {count} paragraphs, Word aligns letters of different sizes vertically. Here they sit on one baseline."
+  },
+  "import.side-lines": {
+    "one": "1 vertical line beside a paragraph was not imported.",
+    "other": "{count} vertical lines beside paragraphs were not imported."
+  },
+  "import.lines-between": {
+    "one": "In Word, 1 paragraph has a line between adjacent paragraphs. The line was not imported.",
+    "other": "In Word, {count} paragraphs have a line between adjacent paragraphs. The line was not imported."
+  },
+  "import.fixed-tabs": {
+    "one": "1 tab to a fixed position in the line (margin, center or edge) was not imported.",
+    "other": "{count} tabs to a fixed position in the line (margin, center or edge) were not imported."
+  },
+  "import.animation": {
+    "one": "1 piece of text with an animation: the text was imported, and the animation was not.",
+    "other": "{count} pieces of text with an animation: the text was imported, and the animation was not."
+  },
+  "import.line-clear": {
+    "one": "1 line break dropping below an image: imported as a regular line break.",
+    "other": "{count} line breaks dropping below an image: imported as regular line breaks."
+  },
+  "import.line-effects": {
+    "one": "1 border line with a shadow or in a reversed form: a regular line was imported.",
+    "other": "{count} border lines with a shadow or in a reversed form: regular lines were imported."
+  },
+  "import.two-in-one": {
+    "one": "1 piece of text with two lines in one, or with horizontal letters in vertical text: imported as a regular line.",
+    "other": "{count} pieces of text with two lines in one, or with horizontal letters in vertical text: imported as regular lines."
+  },
+  "import.number-pattern": {
+    "one": "1 numbering format with a manually written pattern: a regular number was imported.",
+    "other": "{count} numbering formats with a manually written pattern: regular numbers were imported."
+  },
+  "import.old-dates": {
+    "one": "1 date that updates automatically (from an old version of Word) was not imported.",
+    "other": "{count} dates that update automatically (from an old version of Word) were not imported."
+  },
+  "import.hidden-drawings": {
+    "one": "1 drawing is hidden in Word and shown here.",
+    "other": "{count} drawings are hidden in Word and shown here."
+  },
+  "import.double-lines": {
+    "one": "1 double line around a shape or an image: imported as a single line.",
+    "other": "{count} double lines around a shape or an image: imported as single lines."
+  },
+  "import.tiles": {
+    "one": "1 image that repeats as tiles: imported once.",
+    "other": "{count} images that repeat as tiles: each was imported once."
+  },
+  "import.gradients": {
+    "one": "1 shape with a gradient fill: a solid color was imported.",
+    "other": "{count} shapes with a gradient fill: solid colors were imported."
+  },
+  "import.shape-effects": {
+    "one": "1 shape with a shadow, glow or 3-D effect: imported without those effects.",
+    "other": "{count} shapes with a shadow, glow or 3-D effect: imported without those effects."
+  },
+  "import.row-place": {
+    "one": "1 table row has its own position in Word: here it is placed at the position of the whole table.",
+    "other": "{count} table rows have their own position in Word: here they are placed at the position of the whole table."
+  },
+  "import.row-spacing": {
+    "one": "1 table row with its own spacing between cells: the spacing of the table was imported.",
+    "other": "{count} table rows with their own spacing between cells: the spacing of each table was imported."
+  },
+  "import.row-hidden": {
+    "one": "1 table row is hidden in Word and shown here.",
+    "other": "{count} table rows are hidden in Word and shown here."
+  },
+  "import.number-aligned": {
+    "one": "The number in 1 list level is aligned in Word to the right or center of its space. Here it is aligned to the start of the space.",
+    "other": "The numbers in {count} list levels are aligned in Word to the right or center of their space. Here they are aligned to the start of the space."
+  },
+  "import.code-links": {
+    "one": "1 link that runs code was not imported. Its words were.",
+    "other": "{count} links that run code were not imported. Their words were."
+  },
+  "import.macros": "The file has macros (Word code). They were not imported or run.",
+  "import.tables-unmatched": "{found} tables were imported without their formatting and direction in Word: they could not be matched.",
+  "import.kept-widths": "column widths",
+  "import.kept-borders": "borders",
+  "import.kept-colors": "background colors",
+  "import.kept-padding": "cell margins",
+  "import.tables-rtl": {
+    "one": "1 table was imported with its formatting from Word: {kept}, and right-to-left direction in {rtl}.",
+    "other": "{count} tables were imported with their formatting from Word: {kept}, and right-to-left direction in {rtl}."
+  },
+  "import.tables": {
+    "one": "1 table was imported with its formatting from Word: {kept}.",
+    "other": "{count} tables were imported with their formatting from Word: {kept}."
+  },
+  "import.tables-plain": {
+    "one": "1 table was imported without its formatting from Word: its cells could not be matched.",
+    "other": "{count} tables were imported without their formatting from Word: their cells could not be matched."
+  },
+  "import.table-dashes": "Dashed, dotted or double borders were imported as a solid line.",
+  "import.table-merged-edges": {
+    "one": "1 side of a merged cell has several different borders in Word. The widest of them was imported.",
+    "other": "{count} sides of merged cells have several different borders in Word. The widest one on each side was imported."
+  },
+  "import.table-heights": {
+    "one": "1 table row is crossed by a merged cell, and the height set for it in Word was not imported: its content sets the height.",
+    "other": "{count} table rows are crossed by merged cells, and the heights set for them in Word were not imported: their content sets the height."
+  },
+  "import.tables-beside": {
+    "one": "1 table is placed beside the text, as in Word.",
+    "other": "{count} tables are placed beside the text, as in Word."
+  },
+  "import.tables-floating": {
+    "one": "1 floating table is placed in the text, with no text wrapping around it.",
+    "other": "{count} floating tables are placed in the text, with no text wrapping around them."
+  },
+  "export.endnote-uncalled": "An endnote with no reference to it: not included",
+  "export.footnote-uncalled": "A footnote with no reference to it: not included",
+  "export.not-in-format": "Content inside a paragraph that the format does not recognize: not included",
+  "export.image-refused": "An image of a type that Word does not accept: not included",
+  "export.linked-box-text": "The text of the continuation box itself: not included",
+  "gap.last-center": "Last line centered",
+  "gap.last-center.word": "The line breaks where it ended here and is aligned with a center tab. After the paragraph is edited, the tab must be moved manually",
+  "gap.daf": "Daf numbering",
+  "gap.daf.word": "Page number: a field that works out the daf and its side. In a list or a caption: regular numbers",
+  "gap.clean-numbers": "Hebrew numbers that avoid unpleasant words",
+  "gap.clean-numbers.word": "What is written in the text is kept. A number that Word works out by itself, on a page or in a list, caption or note, follows the usual order of the letters",
+  "gap.opening-word": "Opening word, enlarged",
+  "gap.opening-word.word": "A drop cap frame with the whole word in it. Its height is set in lines, and not by the font",
+  "gap.opening-align": "Letters of an opening word level with the first line",
+  "gap.opening-align.word": "The height of the letter in the frame is set by Word",
+  "gap.hung-line": "A line that starts after the opening word",
+  "gap.hung-line.word": "The word has its own formatting, and the second line starts at the edge",
+  "gap.line-breaking": "Line breaking based on the whole paragraph",
+  "gap.line-breaking.word": "Word breaks one line after another, and the lines may change",
+  "gap.last-filled": "Last line filled with words",
+  "gap.last-filled.word": "The last line at its natural width",
+  "gap.space-limits": "A limit to the space between words",
+  "gap.space-limits.word": "The spaces grow with no limit, and the letters are not spaced out",
+  "gap.last-line": "Minimum length for the last line",
+  "gap.last-line.word": "The last line as it falls, even one word",
+  "gap.index-order": "Index in the order of books, chapters and pages",
+  "gap.index-order.word": "The lines as they are, in a locked field. Word sorts an index alphabetically only",
+  "gap.wide-letters": "Wide letters to fill a line",
+  "gap.wide-letters.word": "The regular letters, with wider spaces",
+  "gap.facing-pages": "Balancing of two facing pages",
+  "gap.facing-pages.word": "Each page ends where Word ends it",
+  "gap.spread": "Image across two pages",
+  "gap.spread.word": "An image on each of the two pages, with no link between the images",
+  "gap.inks": "The inks of a color",
+  "gap.inks.word": "The color as it is on the screen",
+  "gap.orphans": "More than two lines kept together at the edge of a page",
+  "gap.orphans.word": "Widow/orphan control: two lines",
+  "gap.hyphen-limits": "Hyphenation limits for a paragraph",
+  "gap.hyphen-limits.word": "One setting for the whole document",
+  "gap.line-grid": "Several line grids in one section",
+  "gap.line-grid.word": "One grid for each section, the most common one in it",
+  "gap.baseline-grid": "Snapping to a line grid",
+  "gap.baseline-grid.word": "The line height is kept. The spacing between paragraphs does not snap",
+  "gap.column-stretch": "Stretching of a short column",
+  "gap.column-stretch.word": "The column stays short",
+  "gap.padding": "Paragraph padding",
+  "gap.padding.word": "With no border, the padding above and below is left out. With a border, it is up to 31pt",
+  "gap.negative-space": "Negative space between paragraphs",
+  "gap.negative-space.word": "No space",
+  "gap.weights": "Font weights",
+  "gap.weights.word": "Regular up to 500, and bold from 600 up",
+  "gap.strike": "Type or color of strikethrough",
+  "gap.strike.word": "A single or double strikethrough, in the color of the text",
+  "gap.shadows": "Multiple shadows on the same letters",
+  "gap.shadows.word": "The first shadow and the first glow",
+  "gap.see-through": "Semitransparent background",
+  "gap.see-through.word": "The color that comes out on a white page",
+  "gap.column-rule": "Weight, type and color of the line between columns",
+  "gap.column-rule.word": "A thin black line",
+  "gap.table-fit": "Wide table, shrunk to the width of the text",
+  "gap.table-fit.word": "The table at the size written in the file",
+  "gap.cell-spacing": "Different horizontal and vertical spacing between cells",
+  "gap.cell-spacing.word": "The horizontal spacing, in both directions",
+  "gap.cell-baseline": "Cells on one baseline",
+  "gap.cell-baseline.word": "The content at the top of the cell",
+  "gap.page-colors": "Page color for some of the pages",
+  "gap.page-colors.word": "One color for the whole document, that of the regular pages",
+  "gap.bleed": "Print bleed",
+  "gap.bleed.word": "The page at its final size",
+  "gap.side-margins": "Different side margins on one page",
+  "gap.side-margins.word": "The side margins of the right page",
+  "gap.hanging": "Hanging punctuation past the end of the line",
+  "gap.hanging.word": "The mark inside the line",
+  "gap.blank-page": "A blank page's own header or number",
+  "gap.blank-page.word": "Word's blank page, with no content",
+  "gap.far-border": "Page border far from the edge",
+  "gap.far-border.word": "The border moves in to 31pt",
+  "gap.string-from": "The heading at the start of the page, in the header",
+  "gap.string-from.word": "The first heading on the page",
+  "gap.string-text": "Fixed words inside the running header",
+  "gap.string-text.word": "The field is not included",
+  "gap.note-areas": "Several note types, each in its own area",
+  "gap.note-areas.word": "Footnotes of one type. Each note from outside the regular area starts with the name of its area",
+  "gap.around-notes": "Commentaries around the text",
+  "gap.around-notes.word": "Footnotes at the bottom, starting with the name of the commentary",
+  "gap.margin-notes": "References in the margin, beside their lines",
+  "gap.margin-notes.word": "Footnotes at the bottom, starting with the name of the area",
+  "gap.catchword": "Catchword",
+  "gap.catchword.word": "The box without the word",
+  "gap.note-line": "Note separator in several parts, with a word or a drawing in the middle, or different on some pages",
+  "gap.note-line.word": "One line for the whole document, the one from the regular pages. A word or a drawing stays, without the line",
+  "gap.note-run": "Short notes one after another on the same line",
+  "gap.note-run.word": "Each note on its own line",
+  "gap.head-beside": "Formatted running header with text beside it",
+  "gap.head-beside.word": "The formatted header only",
+  "gap.target-text": "Cross-reference to the text of a heading",
+  "gap.target-text.word": "A link with the text it had. It is not updated",
+  "gap.today": "Today's date",
+  "gap.today.word": "The date of the day it was saved, as text",
+  "gap.counted": "Counters that Word does not count this way",
+  "gap.counted.word": "The list is split and continues from its own number",
+  "gap.called-twice": "Two references to the same note",
+  "gap.called-twice.word": "The second reference is text",
+  "gap.turned-drawing": "Drawing that is rotated, flipped or cropped",
+  "gap.turned-drawing.word": "The drawing as is",
+  "gap.toned-drawing": "Transparency or tones of a drawing",
+  "gap.toned-drawing.word": "The drawing in its own colors",
+  "gap.sideways-table": "Rotated table, on a page of its own",
+  "gap.sideways-table.word": "A section with a landscape page, where the table is written. The page before it stays as it is, and the running header is along the long side",
+  "gap.table-in-box": "Table inside a box beside the text",
+  "gap.table-in-box.word": "The table is after the box",
+  "gap-state.near": "Approximate",
+  "gap-state.ours": "Extra",
+  "gap-says.ours": "Not in Word. On export: {word}.",
+  "gap-says.near": "Only approximate in Word. On export: {word}."
+}

@@ -1,0 +1,25 @@
+{
+  "name": "pagehtml-word-source",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Yechiel Ben David",
+  "type": "module",
+  "scripts": {
+    "build": "tsx word/node/build.ts",
+    "types": "tsc -p .",
+    "test": "npm run build && npm run types && tsx test/run.ts"
+  },
+  "devDependencies": {
+    "@fontsource/frank-ruhl-libre": "5.3.1",
+    "@types/node": "25.9.13",
+    "esbuild": "0.25.12",
+    "fflate": "0.8.4",
+    "mammoth": "1.13.1",
+    "parse5": "8.1.1",
+    "tsx": "4.23.16",
+    "typescript": "5.7.3"
+  },
+  "overrides": {
+    "entities": "9.0.0"
+  }
+}
