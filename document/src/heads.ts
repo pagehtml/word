@@ -7,7 +7,10 @@ import { FONTS_NOTE } from './fonts';
 import { parse, parseFragment, serialize, serializeOuter } from 'parse5';
 import { topRules } from './css';
 import type { HtmlNode } from './html';
-import type { Doc } from './model';
+import type { Block, Doc, InlineStyle } from './model';
+import type { ContentPart, CounterStyle } from './page';
+import { refCss, refWrap, type Ref } from './fields';
+import { familyCss } from './styles';
 import { mainTree, writeDoc } from './serialize';
 import type { Element } from './style';
 
@@ -38,8 +41,37 @@ export const headNames = (doc: Doc): string[] => Object.keys(mainTree(doc)?.page
 /** A name no running element has. */
 export function freeHead(doc: Doc): string { const has = new Set(headNames(doc)), css = JSON.stringify(mainTree(doc)?.page?.kinds ?? ''); let n = 1; while (has.has(`head-${n}`) || css.includes(`"head-${n}"`)) n++; return `head-${n}`; }
 
-/** The small document: a page as wide as the room the head has, with nothing in its margins. `name`: null for a new one. */
-export function headFile(doc: Doc, name: string | null, room: number, dir: 'ltr' | 'rtl', nodesOf: (top: Node) => Map<string, Node>): string {
+export type HeadSide = 'left' | 'center' | 'right';
+/** What the boxes of a row say, as a paragraph to go on writing in: each where it stands in the row and in its letters. `at`: the one the
+    caret goes to, which has its place though it is empty. `named`: what a named string is called. The word of the next page has no such field. */
+export function headLine(row: Partial<Record<HeadSide, { parts: ContentPart[]; style?: InlineStyle }>>, at: HeadSide, dir: 'ltr' | 'rtl', room: number, named: (s: string) => string): { html: string; before: number } {
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const css = (s: InlineStyle) => `font-family: ${familyCss(s.fontFamily)}; font-size: ${+(s.fontSize * 0.75).toFixed(3)}pt; font-weight: ${s.fontWeight}; font-style: ${s.fontStyle}; color: ${s.color}`;
+  const field = (ref: Ref, text: string) => `<span style="${esc(refWrap(ref).attrs.find((a) => a.name === 'style')!.value)}">${esc(text)}</span>`;
+  const said = (p: ContentPart) => ('text' in p ? esc(p.text) : 'counter' in p ? field({ target: '', style: p.style, what: p.counter === 'page' ? 'here' : 'all' }, '1') : 'string' in p ? field({ target: p.string, style: 'decimal', what: 'string', which: p.which }, named(p.string) || '1') : '');
+  const order = headOrder(dir), text = (s: HeadSide) => (row[s]?.parts ?? []).map(said).join('');
+  const full = order.filter((s) => s === at || text(s)), look = (row[at] ?? row[full.find((s) => row[s]) ?? at])?.style, base = `margin: 0; text-indent: 0${look ? `; ${css(look)}` : ''}`;
+  if (full.length === 1) return { html: `<p dir="${dir}" style="${esc(`${base}; text-align: ${at}`)}">${text(at) || '<br>'}</p>`, before: 0 };
+  // One in the others' letters keeps its own.
+  const part = (s: HeadSide) => { const t = text(s), own = row[s]?.style; return t && own && look && css(own) !== css(look) ? `<span style="${esc(css(own))}">${t}</span>` : t; };
+  const tab = '<span style="white-space: pre">&#9;</span>', stops = `${+(room / 2).toFixed(2)}px center, ${+room.toFixed(2)}px end`;
+  return { html: `<p dir="${dir}" style="${esc(`${base}; text-align: start; --pagehtml-tab-stops: ${stops}`)}">${order.map(part).join(tab)}</p>`, before: order.indexOf(at) };
+}
+
+export interface HeadCell { side: HeadSide; start: number; end: number }
+export const headOrder = (dir: 'ltr' | 'rtl'): HeadSide[] => (dir === 'rtl' ? ['right', 'center', 'left'] : ['left', 'center', 'right']);
+/** The other way: what stands at each side of the first line of a head, as `headLine` writes it and as Word does. Null: no such line. */
+export function headCells(b: Block | undefined): HeadCell[] | null {
+  if (!b?.runs || b.cell || b.text.includes('\n') && b.text !== '\n') return null;
+  const text = b.text === '\n' ? '' : b.text, parts = text.split('\t'), order = headOrder(b.dir), align = b.format?.align;
+  if (parts.length > 3) return null;
+  if (parts.length === 1) return [{ side: align === 'center' ? 'center' : order[align === 'end' ? 2 : 0], start: 0, end: text.length }];
+  let at = 0;
+  return parts.map((t, i) => { const c = { side: order[i], start: at, end: at + t.length }; at = c.end + 1; return c; });
+}
+
+/** The small document: a page as wide as the room the head has, with nothing in its margins. `name`: null for a new one, which starts with `line`. */
+export function headFile(doc: Doc, name: string | null, room: number, dir: 'ltr' | 'rtl', nodesOf: (top: Node) => Map<string, Node>, line = `<p dir="${dir}"><br></p>`): string {
   const top = htmlOf(doc), body = find(top, (n) => n.tagName === 'body')!, el = name === null ? undefined : nodesOf(top).get(name);
   const margin = 24, page = `@page { size: ${+(room + 2 * margin).toFixed(3)}px 1200px; margin: ${margin}px; }`;
   let said = false;
@@ -56,7 +88,7 @@ export function headFile(doc: Doc, name: string | null, room: number, dir: 'ltr'
   };
   styles(top);
   const style = [attr(el ?? body, 'style')?.replace(/position\s*:[^;]*;?/g, '').trim().replace(/;$/, ''), 'position: static'].filter(Boolean).join('; ');
-  const had = el ? serialize(el as never) : `<p dir="${dir}"><br></p>`;
+  const had = el ? serialize(el as never) : line;
   const wrapper = `<div id="${ID}"${el && attr(el, 'class') ? ` class="${attr(el, 'class')!.replace(/"/g, '&quot;')}"` : ''}${el && attr(el, 'dir') ? ` dir="${attr(el, 'dir')}"` : ''} style="${(el ? style : 'position: static').replace(/"/g, '&quot;')}">${had}</div>`;
   body.childNodes = parseFragment(wrapper).childNodes as unknown as Node[];
   for (const n of body.childNodes as Node[]) n.parentNode = body;
@@ -77,6 +109,25 @@ export function withWatermark(html: string, box: string | null): string {
   top.childNodes = ((top.childNodes ?? []) as Node[]).filter((n) => !mark(n));
   const rest = serialize(top as never);
   return box === null ? rest : box + (rest.trim() || '<p style="margin: 0; font-size: 1px; line-height: 1px"><br></p>');
+}
+
+/** What a running head holds, with its numbers of pages in another form, or with the string `chapter` before each number of a page: null for
+    none. `ours`: the strings that are numbers of chapters, which go. */
+export function withNumbers(html: string, to: { style?: (what: 'page' | 'pages') => CounterStyle; chapter?: string | null; ours?: ReadonlySet<string> }): string {
+  const top = parseFragment(html) as unknown as Node;
+  const walk = (n: Node) => {
+    n.childNodes = ((n.childNodes ?? []) as Node[]).flatMap((c) => {
+      const css = attr(c, 'style') ?? '', page = /(?:^|;)\s*content:\s*counter\((page|pages)\b/.exec(css)?.[1] as 'page' | 'pages' | undefined, string = /(?:^|;)\s*content:\s*string\(\s*([^\s,)]+)/.exec(css)?.[1];
+      if (to.chapter !== undefined && string !== undefined && to.ours?.has(string)) return [];
+      if (!page) { walk(c); return [c]; }
+      if (to.style) c.attrs!.find((a) => a.name === 'style')!.value = css.replace(/((?:^|;)\s*content:\s*)counter\([^)]*\)/, (_all, before: string) => before + refCss({ target: '', style: to.style!(page), what: page === 'page' ? 'here' : 'all' }));
+      if (!to.chapter || page !== 'page') return [c];
+      const said = (parseFragment(`<span style="${refWrap({ target: to.chapter, style: 'decimal', what: 'string', which: 'first' }).attrs.find((a) => a.name === 'style')!.value}">1</span>`) as unknown as Node).childNodes![0] as Node;
+      return [said, c];
+    });
+  };
+  walk(top);
+  return serialize(top as never);
 }
 
 /** The element of a running head, with other content; a new one, with its rules, when there is none of that name; null takes it out. */

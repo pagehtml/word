@@ -118,11 +118,6 @@
     "one": "1 text box inside a cell or another box was imported as regular text.",
     "other": "{count} text boxes inside a cell or another box were imported as regular text."
   },
-  "import.details.title": "title",
-  "import.details.subject": "subject",
-  "import.details.keywords": "keywords",
-  "import.details.description": "comments",
-  "import.details.category": "category",
   "import.headings-by-style": {
     "one": "1 heading was recognized by its style in Word{styles}.",
     "other": "{count} headings were recognized by their styles in Word{styles}."
@@ -138,7 +133,7 @@
   "import.notes-numbered": "Footnotes are numbered as in Word: {how}.",
   "import.notes-not-numbered": "Footnote numbering was not matched to Word: the notes are numbered continuously.",
   "import.look": "The font, size, color, spacing and indents were imported as in Word.",
-  "import.fonts-replaced": "Fonts that are not allowed to be embedded in a file were replaced with similar free fonts: {fonts}{more}.",
+  "import.fonts-replaced": "The Word file's fonts are not embedded in it, so they were replaced with similar free fonts: {fonts}{more}.",
   "import.bar-tabs": {
     "one": "In Word, 1 paragraph has a vertical line at a tab stop. The line was not imported.",
     "other": "In Word, {count} paragraphs have a vertical line at a tab stop. The lines were not imported."
@@ -176,7 +171,6 @@
     "one": "1 character excluded from the spelling check in Word: the text was imported, and the setting was not. The spelling checker will check it too.",
     "other": "{count} characters excluded from the spelling check in Word: the text was imported, and the setting was not. The spelling checker will check them too."
   },
-  "import.details-lost": "File properties from Word ({details}) were not imported. They are not visible on the page.",
   "import.written-numbers": {
     "one": "1 number was imported as it is written in Word, and will not change when a paragraph is added before it: its numbering format does not exist here.",
     "other": "{count} numbers were imported as they are written in Word, and will not change when a paragraph is added before them: their numbering format does not exist here."

@@ -67,6 +67,10 @@ export function withCss(doc: Doc, id: number, css: Record<string, string>): Bloc
   }
   return { block: id, element: w };
 }
+/** What a block says of itself in `style`: the names of the properties. */
+export const ownCss = (b: Block): string[] => [...new Set(parsed(own(b)).map((d) => d.property))];
+/** A block without these: it is as its style says. */
+export const withoutCss = (b: Block, properties: string[]): BlockEdit => { const w = own(b); return { block: b.id, element: { ...w, attrs: without(w.attrs, properties) } }; };
 const parsed = (w: Wrap) => parseStylesheet(`x{${w.attrs.find((a) => a.name === 'style')?.value ?? ''}}`).rules[0]?.declarations ?? [];
 const overlaps = (a: string, b: string, dir: 'rtl' | 'ltr') => {
   const names = (p: string) => expand({ property: p, value: '0', important: false }, dir).map((x) => x.property);
@@ -210,11 +214,27 @@ export function droppedStyle(doc: Doc, key: StyleKey): { css: string[]; to: DocS
   const blocks: BlockEdit[] = [];
   for (const b of doc.blocks) {
     const w = elementOf(b), { to } = r;
-    if (!to || !w || !classes(w).includes(key.className!)) continue;
-    const list = classes(w).flatMap((c) => (c !== key.className ? [c] : to.className ? [to.className] : [])).join(' ');
-    blocks.push({ block: b.id, element: { tag: /^(p|h[1-6])$/.test(w.tag) ? to.tag : w.tag, attrs: w.attrs.flatMap((a) => (a.name !== 'class' ? [a] : list ? [{ ...a, value: list }] : [])) } });
+    if (to && w && classes(w).includes(key.className!)) blocks.push(movedStyle(b, key, to));
   }
   return { ...r, blocks };
+}
+/** A paragraph of one style in another, with what it has of its own. */
+export function movedStyle(b: Block, from: StyleKey, to: StyleKey): BlockEdit {
+  const w = own(b), rest = classes(w).filter((c) => c !== from.className), list = [...(to.className ? [to.className] : []), ...rest].join(' ');
+  return { block: b.id, element: { tag: /^(p|h[1-6])$/.test(w.tag) ? to.tag : w.tag, attrs: [...(list ? [{ name: 'class', value: list }] : []), ...w.attrs.filter((a) => a.name !== 'class')] } };
+}
+/** The level a paragraph is a heading of; 0: an ordinary one. Undefined: it is neither, as an item of a list. */
+export function levelOf(b: Block): number | undefined { const m = /^(?:p|h([1-6]))$/.exec(elementOf(b)?.tag ?? ''); return m ? +(m[1] ?? 0) : undefined; }
+
+/** The paragraphs of a style as headings of this level, or as ordinary ones (0), and the stylesheet with which they look as they did. Null: its level is its
+    element's own, or no paragraph is of it. */
+export function leveledStyle(doc: Doc, s: ParagraphStyle, level: number): { css: string[]; blocks: BlockEdit[] } | null {
+  if (s.className === undefined) return null;
+  const tag = level ? `h${level}` : 'p', its = doc.blocks.filter((b) => { const w = elementOf(b); return !!w && /^(p|h[1-6])$/.test(w.tag) && classes(w).includes(s.className!); });
+  if (!its.length) return null;
+  const was = lookOfStyle(doc, its[0], s), now = lookOfStyle(doc, its[0], { ...s, tag });
+  const css = Object.fromEntries(Object.entries(was).filter(([p, v]) => now[p] !== v));
+  return { css: Object.keys(css).length ? editedStyle(doc, s, { css, alone: true }) : stylesheetOf(doc), blocks: its.map((b) => ({ block: b.id, element: { ...elementOf(b)!, tag } })) };
 }
 
 /** What a style comes to for a paragraph with nothing of its own, where this one stands: what the style does not say too. */

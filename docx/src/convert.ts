@@ -28,9 +28,11 @@ import { bare, HAN_BODY, charCss, charLook, lookOf, NEAR_LINE, ofBlock, paraCss,
 import { cssBorder, formatNumber, listStyle, merge, noteNumbering, num, Numbering, onOff, type NumberPlace, readParaProps, readRunProps, Styles, tabStops, type ParaProps, type RunProps } from './word';
 import { Numbers, olNumbers } from './number';
 import { tableLooks } from './cells';
+import { type FileDetails } from '../../document/src/details';
 import { blockIdOf } from '../../document/src/blockid';
 import { counterName } from '../../document/src/contents';
 import { FileError } from '../../document/src/parse';
+import { headingLevel } from '../../document/src/content';
 import { say, worded } from '../../document/src/words';
 import { closes, wholeRows, ALIGN, apart, bookmarksIntoCells, bookmarksIntoText, boxes, checkboxes, readings, rubies, ownMarks, flat, PARA, RUN, unread, whole } from './xml';
 import { TooLarge, Zip } from './zip';
@@ -57,6 +59,8 @@ export interface Converted {
   css: string;
   /** The file has the changes made in it recorded: `<meta name="pagehtml-track" content="on">`. */
   track?: true;
+  /** What the file says of itself (`docProps/core.xml`), for the `head`. Its author is left out: Word fills that in by itself, and a file is passed on. */
+  details?: FileDetails;
   /** The fonts the file itself holds, by the names its text calls them. Whether they may go on into another file is for whoever writes it. */
   fonts: CarriedFont[];
   report: ImportReport;
@@ -218,9 +222,8 @@ export interface WordFindings {
   /** Text with its reading beside it, letters that open a paragraph large, frames, cells written sideways, lines that are not plain ones. */
   /** Letters mirrored under themselves, with depth, or filled from one color to another. */
   effects: number;
-  /** Characters the author kept out of the spelling check (`noProof`), and the names of the file's own details that have something in them. */
+  /** Characters the author kept out of the spelling check (`noProof`). */
   unproofed: number;
-  details: string[];
   /** What the file has and the format does not, that nothing else tells of (silent.ts). */
   silent: Notice[];
   dropCaps: number;
@@ -283,7 +286,7 @@ async function markParagraphs(docx: ArrayBuffer) {
   const facts: Facts[] = [];
   const original: Record<string, string> = {};
   const clean: Record<string, string> = {};
-  const found: WordFindings = { silent: silentIn(zip, zip.text('word/_rels/document.xml.rels') ?? ''), unproofed: 0, behind: false, details: detailsOf(zip.text('docProps/core.xml')), headingsByStyle: 0, headingsByLook: 0, headingStyles: new Set(), classedRuns: 0, fonts: new Map(), tabs: 0, hidden: 0, lettered: 0, numberedHeadings: 0, wordToc: 0, pageRefs: 0, effects: 0, dropCaps: 0, frames: 0, framed: 0, vertical: 0, pictureBullets: 0, fancyLines: 0, written: 0, checkboxes: 0, fields: 0, wideFields: 0, counts: 0, looks: 0 };
+  const found: WordFindings = { silent: silentIn(zip, zip.text('word/_rels/document.xml.rels') ?? ''), unproofed: 0, behind: false, headingsByStyle: 0, headingsByLook: 0, headingStyles: new Set(), classedRuns: 0, fonts: new Map(), tabs: 0, hidden: 0, lettered: 0, numberedHeadings: 0, wordToc: 0, pageRefs: 0, effects: 0, dropCaps: 0, frames: 0, framed: 0, vertical: 0, pictureBullets: 0, fancyLines: 0, written: 0, checkboxes: 0, fields: 0, wideFields: 0, counts: 0, looks: 0 };
   // A file has tens of thousands of runs and a few hundred sets of properties: each set is read once in a style, and its looks are made once. No one writes in what is kept.
   const reads = new Map<string, { char?: string; own: Readonly<RunProps> }>(), drawn = new Map<string | undefined, Map<string, RunLook>>();
   const drawnOf = (rpr: string, style: string | undefined) => {
@@ -381,9 +384,9 @@ async function markParagraphs(docx: ArrayBuffer) {
     return { style, own, para };
   };
   const levelOf = (style: string | undefined, own: ParaProps, para: ParaProps): number | null => {
-    const named = (styles.name(style) ?? '').match(/^(?:heading|כותרת)\s*([1-9])$/i);
+    const named = headingLevel(styles.name(style) ?? '');
     const outline = own.outline ?? para.outline;
-    return named ? +named[1] : outline !== undefined && outline < 6 ? outline + 1 : null;
+    return named ? named : outline !== undefined && outline < 6 ? outline + 1 : null;
   };
 
   // Pass 1: what each paragraph is, and the body size and indent of each part.
@@ -781,7 +784,7 @@ async function markParagraphs(docx: ArrayBuffer) {
   found.works = works;
   found.wideFields = forms.wide;
   const headingStyle = (level: number) => `p:${styles.idOf(String(level)) ?? ''}`;
-  return { carried, headingStyle, maths, onPage, boxLooks, boxPlaces, numbering, marked: zip.bytes(), pictures, frames, sections, stylesXml: zip.text('word/styles.xml'), facts, parts, settings, found, pageRefs, sheet, normal: `p:${styles.paraId(undefined)}`, runAttrs, review, plan: planPages(sections, mirrored, onOff(settings, 'evenAndOddHeaders') === true, letters, head, { settings: settings + (original[names[0]] ?? '').match(/<w:footnotePr>[\s\S]*?<\/w:footnotePr>/g)?.join(''), notes: original[names[1]], noteRoom: (p) => { const h = readHead(p, styles, theme, new Sheet(), undefined, adds); return { lead: h.lead, all: h.height(0) }; }, paper: onOff(settings, 'displayBackgroundShape') === true ? paperOf(original[names[0]] ?? '') : undefined, chapter: ({ level, after }) => sheet.chapter(headingStyle(level), after) }) };
+  return { carried, details: detailsOf(zip.text('docProps/core.xml')), headingStyle, maths, onPage, boxLooks, boxPlaces, numbering, marked: zip.bytes(), pictures, frames, sections, stylesXml: zip.text('word/styles.xml'), facts, parts, settings, found, pageRefs, sheet, normal: `p:${styles.paraId(undefined)}`, runAttrs, review, plan: planPages(sections, mirrored, onOff(settings, 'evenAndOddHeaders') === true, letters, head, { settings: settings + (original[names[0]] ?? '').match(/<w:footnotePr>[\s\S]*?<\/w:footnotePr>/g)?.join(''), notes: original[names[1]], noteRoom: (p) => { const h = readHead(p, styles, theme, new Sheet(), undefined, adds); return { lead: h.lead, all: h.height(0) }; }, paper: onOff(settings, 'displayBackgroundShape') === true ? paperOf(original[names[0]] ?? '') : undefined, chapter: ({ level, after }) => sheet.chapter(headingStyle(level), after) }) };
 }
 
 /**
@@ -1123,9 +1126,11 @@ export async function convertDocx(docx: ArrayBuffer): Promise<Converted> {
   const wordNotices = wordReport(word, numbering.footnote, refs.footnote, labelled('footnote'));
 
   html = namesOfMarks(html);
+  const { details } = prepared;
   return {
     html,
     ...(onOff(settings, 'trackRevisions') === true ? { track: true as const } : {}),
+    ...(Object.keys(details).length ? { details } : {}),
     fonts: prepared.carried.map((f) => ({ ...f, family: bare(f.family) })),
     css: sheet.css(prepared.normal, [plan.css, running.css].filter(Boolean).join('\n') || undefined),
     report: {
@@ -1171,9 +1176,17 @@ function drawnNotices(p: OnPage): Notice[] {
 
 const escapeHtml = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** What the author wrote of the file itself. A name of a person alone, which Word fills in by itself, is not worth a line. */
-const DETAILS = worded(() => ({ title: say('import.details.title'), subject: say('import.details.subject'), keywords: say('import.details.keywords'), description: say('import.details.description'), category: say('import.details.category') }));
-const detailsOf = (core: string | undefined): string[] => Object.entries(DETAILS()).filter(([k]) => new RegExp(`<(?:dc|cp):${k}(?: [^>]*)?>[^<]*[^<\\s]`).test(core ?? '')).map(([, name]) => name);
+/** What the author wrote of the file itself. */
+function detailsOf(core = ''): FileDetails {
+  const out: FileDetails = {};
+  for (const [k, ns] of [['title', 'dc'], ['subject', 'dc'], ['keywords', 'cp'], ['description', 'dc'], ['category', 'cp']] as const) {
+    const said = core.match(new RegExp(`<${ns}:${k}(?:\\s[^>]*)?>([^<]*)</${ns}:${k}>`))?.[1];
+    // Word writes the end of a line as `_x000d_` and a line feed.
+    const t = said?.replace(/&(?:#x([\da-f]+)|#(\d+)|(quot|apos|lt|gt|amp));/gi, (_, hex?: string, dec?: string, name?: string) => (name ? { quot: '"', apos: "'", lt: '<', gt: '>', amp: '&' }[name.toLowerCase()]! : String.fromCodePoint(Math.min(hex ? parseInt(hex, 16) : Number(dec), 0x10ffff)))).replace(/_x000d_/gi, '').replace(/\r\n?/g, '\n').trim();
+    if (t) out[k] = t;
+  }
+  return out;
+}
 
 /** Letters of runs marked `noProof` by hand: inside a field (a number of a page, a table of contents) Word marks its own result, which says nothing of the author. */
 function unproofedIn(xml: string): number {
@@ -1201,9 +1214,9 @@ function wordReport(w: WordFindings, notes: ReturnType<typeof noteNumbering>, re
     out.push({ level: 'ok', text: say('import.notes-numbered', { how }) });
   }
   if (refs && !labelled) out.push({ level: 'changed', text: say('import.notes-not-numbered') });
-  const swapped = [...w.fonts].filter(([a, b]) => a !== b);
+  const swapped = [...w.fonts].filter(([a, b]) => a !== b).map(([a, b]): [string, string] => [bare(a), b.replace(/ as .*/, '')]);
   if (w.fonts.size) out.push({ level: 'ok', text: say('import.look') });
-  if (swapped.length) out.push({ level: 'changed', text: say('import.fonts-replaced', { fonts: swapped.slice(0, 6).map(([a, b]) => `${a} ← ${b.replace(/ as .*/, '')}`).join(', '), more: swapped.length > 6 ? '…' : '' }) });
+  if (swapped.length) out.push({ level: 'changed', text: say('import.fonts-replaced', { fonts: swapped.slice(0, 6).map(([a, b]) => `${a} ← ${b}`).join(', '), more: swapped.length > 6 ? '…' : '' }), swapped });
   if (w.tabs) out.push({ level: 'changed', text: say('import.bar-tabs', { count: w.tabs }) });
   if (w.fancyLines) out.push({ level: 'changed', text: say('import.fancy-lines', { count: w.fancyLines }) });
   if (w.dropCaps) out.push({ level: 'ok', text: say('import.drop-caps', { count: w.dropCaps }) });
@@ -1214,7 +1227,6 @@ function wordReport(w: WordFindings, notes: ReturnType<typeof noteNumbering>, re
   if (w.pictureBullets) out.push({ level: 'changed', text: say('import.picture-bullets', { count: w.pictureBullets }) });
   if (w.effects) out.push({ level: 'changed', text: say('import.letter-effects', { count: w.effects }) });
   if (w.unproofed) out.push({ level: 'changed', text: say('import.unproofed', { count: w.unproofed }) });
-  if (w.details.length) out.push({ level: 'lost', text: say('import.details-lost', { details: w.details.join(', ') }) });
   if (w.written) out.push({ level: 'changed', text: say('import.written-numbers', { count: w.written }) });
   if (w.fields) out.push({ level: 'ok', text: say('import.form-fields', { count: w.fields }) });
   if (w.works) {

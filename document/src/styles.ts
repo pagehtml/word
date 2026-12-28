@@ -5,7 +5,7 @@
 // it stays as it was written.
 import { LETTER_CSS, letterLook, LETTER_PROPS, linesCss, linesOf, oneKind } from './letters';
 import { isReview } from './review';
-import { contentWords } from './content';
+import { contentWords, headingLevel } from './content';
 import { parseDeclarations, parseSelector, topRules } from './css';
 import { uncommented, unquote } from './cssstring';
 import { Dresser } from './dress';
@@ -35,7 +35,7 @@ export interface DocStyle extends ParagraphStyle {
 }
 
 /** What to change in a style. `css`: longhands, with logical names for the sides of a line; null takes one out. */
-export interface StyleEdit { name?: string; parent?: string | null; css?: Record<string, string | null> }
+export interface StyleEdit { name?: string; parent?: string | null; css?: Record<string, string | null>; /** What is based on it stays as it is. */ alone?: true }
 
 interface Span { sheet: number; start: number; open: number; close: number }
 interface Found extends DocStyle { rules: Span[]; named: boolean }
@@ -89,8 +89,8 @@ function find(sheets: string[], tags: Map<string, string>, lang?: string): Found
     else if (!Object.keys(f.css).some((p) => PARAGRAPH.test(p))) { f.kind = 'text'; f.tag = 'span'; }
   }
   const tagOf = (f: Found, seen: Found[] = []): string => {
-    const level = /^(?:heading|כותרת)\s*([1-6])$/i.exec(f.name)?.[1], up = f.parent === undefined ? undefined : out.find((x) => x.name === f.parent && x.kind === 'paragraph');
-    return tags.get(f.className!) || f.tag || (level ? `h${level}` : up && up !== f && !seen.includes(up) ? tagOf(up, [...seen, f]) : 'p');
+    const level = headingLevel(f.name), up = f.parent === undefined ? undefined : out.find((x) => x.name === f.parent && x.kind === 'paragraph');
+    return tags.get(f.className!) || f.tag || (level && level < 7 ? `h${level}` : up && up !== f && !seen.includes(up) ? tagOf(up, [...seen, f]) : 'p');
   };
   for (const f of out) if (f.className !== undefined && f.kind === 'paragraph') f.tag = tagOf(f);
   // With named styles, an element with no name is only what the others are written over.
@@ -181,7 +181,7 @@ export function changeStyle(css: string[], key: StyleKey, edit: StyleEdit, tags 
     }
   }
   if (edit.css) Object.assign(change, font(edit.css));
-  flow(all, f, change, sets);
+  if (edit.alone) for (const [p, v] of Object.entries(change)) say(f, p, v); else flow(all, f, change, sets);
   const name = edit.name === undefined ? undefined : unquote(quoted(edit.name.trim()));
   if (name && name !== f.name && !all.some((s) => s.name === name)) {
     say(f, '--pagehtml-style-name', quoted(name));

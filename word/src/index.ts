@@ -3,14 +3,14 @@
 import { coverOf } from '../../check/font';
 import { Doc } from '../../document/src/model';
 import { FileError, readHtml } from '../../document/src/parse';
+import { detailsHtml, detailsIn } from '../../document/src/details';
+import { type HtmlNode, PROFILE_VERSION, type ReadResult } from '../../document/src/html';
 import { GENERIC, chooseFonts, usage, type AppFace } from '../../document/src/fonts';
-import { PROFILE_VERSION, type ReadResult } from '../../document/src/html';
 import { say } from '../../document/src/words';
 import { withFonts, withoutPart } from '../../document/src/write';
 import { withoutCode } from '../../document/src/code';
 import { convertDocx, type Converted } from '../../docx/src/convert';
 import { toDocx } from '../../docx/src/export';
-import { Zip } from '../../docx/src/zip';
 import { draws } from '../../fonts/draws';
 import { aboutFont, embeddingOf, sfntToWoff, woffToSfnt } from '../../fonts/woff';
 import { setBrotliDecoder } from '../../fonts/woff2';
@@ -39,26 +39,21 @@ export const fromWord: Api['fromWord'] = async (file, options = {}) => {
   const pictures = withPictures(c.html), body = inDrawings(pictures.html), css = withRealNames(c.css);
   const its = readHtml(`<!DOCTYPE html><html lang="he"><head><style>${css}</style></head><body>${body}</body></html>`), text = its.blocks.map((b) => b.text);
   const language = options.language ?? languageOf(text.join('\n'));
-  const title = plain(options.title ?? titleOf(file) ?? its.blocks.find((b) => /^h[1-6]$/.test(b.type) && plain(b.text))?.text ?? '') || 'Document';
-  const html = `<!DOCTYPE html>\n<html lang="${esc(language).replace(/"/g, '&quot;')}">\n<head>\n<meta charset="utf-8">\n<title>${esc(title)}</title>\n<meta name="pagehtml" content="${PROFILE_VERSION}">${c.track ? '\n<meta name="pagehtml-track" content="on">' : ''}\n<style>${css}</style>\n</head>\n<body>\n${body}\n</body>\n</html>\n`;
+  const title = plain(options.title ?? c.details?.title ?? its.blocks.find((b) => /^h[1-6]$/.test(b.type) && plain(b.text))?.text ?? '') || 'Document';
+  const rest = detailsHtml({ ...c.details, title: undefined });
+  const html = `<!DOCTYPE html>\n<html lang="${esc(language).replace(/"/g, '&quot;')}">\n<head>\n<meta charset="utf-8">\n<title>${esc(title)}</title>\n<meta name="pagehtml" content="${PROFILE_VERSION}">${c.track ? '\n<meta name="pagehtml-track" content="on">' : ''}${rest ? `\n${rest}` : ''}\n<style>${css}</style>\n</head>\n<body>\n${body}\n</body>\n</html>\n`;
 
   const { faces: carried, notices } = carriedIn(c), fonts = fontsFor(its, [...given, ...carried], given.map((f) => f.family));
-  const told = c.report.notices.map((n): Notice => ({ level: n.level, text: n.text.replaceAll(' ← ', ' → ') })), odd = pictures.odd ? say('import.images-format', { count: pictures.odd }) : undefined, titled = say('import.details-lost', { details: say('import.details.title') });
+  const told = c.report.notices.map((n): Notice => ({ level: n.level, text: n.text.replaceAll(' ← ', ' → ') })), odd = pictures.odd ? say('import.images-format', { count: pictures.odd }) : undefined;
   return {
     html: fonts.in.length ? withFonts(html, fonts.in) : html, title, language, sealed: fonts.in.length > 0, missing: fonts.missing,
     notices: [
       // The converter counts a GIF among the pictures that are not shown. Here it was turned into one that is.
-      ...told.filter((n) => n.text !== odd && n.text !== titled), ...(pictures.unshown ? [{ level: 'lost' as const, text: say('import.images-format', { count: pictures.unshown }) }] : []),
+      ...told.filter((n) => n.text !== odd), ...(pictures.unshown ? [{ level: 'lost' as const, text: say('import.images-format', { count: pictures.unshown }) }] : []),
       ...notices, ...fonts.notices,
     ],
   };
 };
-/** The title among the properties of the Word file. */
-function titleOf(file: Uint8Array): string | undefined {
-  const said = Zip.open(new Uint8Array(file).buffer).text('docProps/core.xml')?.match(/<dc:title(?:\s[^>]*)?>([^<]*)<\/dc:title>/)?.[1];
-  return said && plain(said.replace(/&(?:#x([\da-f]+)|#(\d+)|(quot|apos|lt|gt|amp));/gi, (whole, hex?: string, dec?: string, name?: string) => (name ? { quot: '"', apos: "'", lt: '<', gt: '>', amp: '&' }[name.toLowerCase()] ?? whole : String.fromCodePoint(Math.min(hex ? parseInt(hex, 16) : Number(dec), 0x10ffff))))) || undefined;
-}
-
 type Face = AppFace & { given?: true };
 const faceIn = (family: string, sfnt: Uint8Array, weight: number, style: 'normal' | 'italic'): Face => {
   const covers = coverOf(sfnt);
@@ -100,8 +95,7 @@ export const toWord: Api['toWord'] = async (file, options = {}) => {
   if (text.includes('\0') || !/<[a-z!]/i.test(text)) throw new NotReadError(say('open.not-a-document'));
   let its: ReadResult;
   try { its = readHtml(withoutCode(withoutPart(text)), [], { hidden: true }); } catch (e) { throw e instanceof FileError ? new NotReadError(e.message, e) : e; }
-  const root = its.tree.root as Node, html = root.childNodes?.find((n) => n.tagName === 'html'), title = html?.childNodes?.find((n) => n.tagName === 'head')?.childNodes?.find((n) => n.tagName === 'title');
-  const made = toDocx(new Doc(its.blocks), its.page, { title: options.title ?? (plain(title?.childNodes?.map((n) => n.value ?? '').join('') ?? '') || undefined), lang: html?.attrs?.find((a) => a.name === 'lang')?.value.trim() || undefined });
+  const root = its.tree.root as HtmlNode, html = root.childNodes?.find((n) => n.tagName === 'html'), details = detailsIn(root);
+  const made = toDocx(new Doc(its.blocks), its.page, { details: { ...details, title: options.title ?? details.title }, lang: html?.attrs?.find((a) => a.name === 'lang')?.value.trim() || undefined });
   return { bytes: made.bytes, notices: [...made.report].map(([what, n]) => ({ level: 'lost', text: n > 1 ? `${what} (${n})` : what })) };
 };
-interface Node { tagName?: string; value?: string; attrs?: { name: string; value: string }[]; childNodes?: Node[] }

@@ -1,7 +1,7 @@
 {
   "name": "@pagehtml/word",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Turns a Word file (docx) into PageHTML, and PageHTML into a Word file",
   "license": "Apache-2.0",
   "type": "module",

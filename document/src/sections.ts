@@ -5,7 +5,7 @@
 // Every block keeps its id and its text, and takes its place in the new tree.
 import { isEndnotes } from './roles';
 import { commentsOf } from './review';
-import { parse } from 'parse5';
+import { parse, parseFragment, serializeOuter } from 'parse5';
 import { parseDeclarations } from './css';
 import { readTree, type HtmlNode } from './html';
 import { KEEP, type Block, type Doc, type MultiCol, type SourceTree } from './model';
@@ -245,6 +245,22 @@ export function changeSide(doc: Doc, e: SideEdit): ReturnType<typeof changeSecti
 }
 /** The running elements of a tree. */
 export const headsIn = (top: HtmlNode): Map<string, Node> => runningNodes(top, readTree(top).tree.look!);
+
+/**
+ * The file with its look alone: its styles, its pages and its running heads, and one empty paragraph. That
+ * stands in the section the text began in, whose pages may be of a name of their own.
+ */
+export function emptied(html: string): string {
+  const top = ((parse(html) as unknown as HtmlNode).childNodes ?? []).find((n) => n.tagName === 'html')! as Node, heads = new Set(headsIn(top).values());
+  const body = (top.childNodes as Node[]).find((n) => n.tagName === 'body')!, has = (n: Node, name: string) => n.attrs?.some((a) => a.name === name);
+  const first = (n: Node) => ((n.childNodes ?? []) as Node[]).find((c) => c.tagName && !heads.has(c) && !has(c, 'hidden'));
+  let shell = '<p><br></p>';
+  const around: Node[] = [];
+  for (let n = first(body); n?.tagName === 'section' && !has(n, 'role'); n = first(n)) around.push(n);
+  for (const n of around.reverse()) { n.childNodes = parseFragment(shell).childNodes as unknown as Node[]; shell = serializeOuter(n as never); }
+  body.childNodes = parseFragment(`\n${[...heads].map((n) => `${serializeOuter(n as never)}\n`).join('')}${shell}\n`).childNodes as unknown as Node[];
+  return `<!DOCTYPE html>\n${serializeOuter(top as never)}\n`;
+}
 
 const order = (bs: Omit<Block, 'id' | 'version'>[]) => [...bs.filter((b) => b.note === undefined), ...inNotes(bs.filter((b) => b.note !== undefined))];
 /** The blocks take their places in the file's tree as it is now. */

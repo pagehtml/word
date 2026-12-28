@@ -18,6 +18,7 @@ import { splitCss, unquote } from './cssstring';
 import { embeddedFonts, GENERIC, inRange, pick, ranges, usage, type AppFace, type EmbeddedFont } from './fonts';
 import { PROFILE_VERSION, readTree, type HtmlNode } from './html';
 import { Doc, TEMPLATE_NAME } from './model';
+import { DETAIL_META } from './details';
 import { AREA_NAME, parseNoteAreas, COUNTER_STYLES, MARGIN_BOXES, PAGE_SIZES, pagePseudo, parseClip, parseLineNumbers, parsePageSide, parseContent, parseStringSet, parseField } from './page';
 import { decorate, figuresOf, joinsOf, marksOf, setsOf, shadowOf, strokeOf, type Decorating } from './letters';
 import { answered, themeOf, type Theme } from './theme';
@@ -61,6 +62,7 @@ export interface Inspection { findings: Finding[]; untested: string[] }
 type Loc = { startOffset: number; endOffset: number };
 type Placed = HtmlNode & { sourceCodeLocation?: (Loc & { startTag?: Loc; endTag?: Loc; attrs?: Record<string, Loc> }) | null };
 /** End tags that HTML lets a writer leave out, and elements that have none. */
+const FILE_DETAILS = new Set<string>(Object.values(DETAIL_META));
 const NO_END = new Set('html head body li p dt dd rt rp optgroup option colgroup caption thead tbody tfoot tr td th area base br col embed hr img input link meta source track wbr'.split(' '));
 
 const NUM = String.raw`[+-]?(?:\d+\.?\d*|\.\d+)`;
@@ -170,6 +172,7 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
   const valuePlace = (n: unknown, name: string, value: string) => { const a = attrPlace(n, name), v = html.indexOf(value, a), end = (n as Placed).sourceCodeLocation?.attrs?.[name]?.endOffset ?? a; return v >= 0 && v < end ? v : undefined; };
   if (doc.mode !== 'no-quirks') bump('no <!DOCTYPE html>');
   // The editions it says and the part of its renderer (structure.ts). The pieces are no content.
+  const details = new Set<string>();
   let reviews = 0;
   const its = structureOf(doc), aside = new Set<unknown>(its.nodes);
   for (const f of its.editionFaults) bump(f, 1, placeOf(its.declared.find((n) => !its.inHead.includes(n)) ?? its.declared[1] ?? its.declared[0]) ?? 0);
@@ -339,6 +342,7 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
       if (attr(n, 'charset') !== undefined) charset ||= /^utf-?8$/i.test(attr(n, 'charset')!.trim());
       else if (name === 'pagehtml-track') { if (!/^(on|off)$/i.test((attr(n, 'content') ?? '').trim())) bump('pagehtml-track that is neither on nor off'); }
       else if (name === 'pagehtml-template') { if (!TEMPLATE_NAME.test((attr(n, 'content') ?? '').trim())) bump('pagehtml-template that is not a name'); }
+      else if (name !== undefined && FILE_DETAILS.has(name)) { if (details.has(name)) bump(`meta ${name} twice`); details.add(name); }
       else if (name !== undefined && !/^pagehtml$/i.test(name)) bump(`meta ${name}`);
     }
     if (tag === 'title') title ||= (n.childNodes ?? []).some((c) => /\S/.test(c.value ?? ''));

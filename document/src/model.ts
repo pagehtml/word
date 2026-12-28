@@ -796,7 +796,7 @@ export function sameKind(b: Block): Omit<Block, 'id' | 'version'> {
 
 /**
  * The empty block that Enter at the end of a block makes, or that a paste adds after it.
- * After a heading it is a paragraph, like the paragraph nearest to it in the document (the
+ * After a heading it is a paragraph, like the paragraph nearest to it in the same text (the
  * next one, else the one before), as Word's "next style: Normal" does; with no paragraph in
  * the document, it keeps the heading's look. After anything else it is a block of the same
  * kind, in the style of the end of the block. Never with a list marker or a page break.
@@ -805,11 +805,15 @@ export function newBlockAfter(doc: Doc, id: number): Omit<Block, 'id' | 'version
   const i = doc.indexOf(id);
   const b = doc.blocks[i];
   if (/^h[1-6]$/.test(b.type)) {
-    let like: Block | undefined;
-    // A paragraph of the same text: in a note, of the note; in the flow, not a footnote's.
-    const near = (x: Block) => x.type === 'p' && x.note === b.note && x.endnote === b.endnote;
-    for (let k = i + 1; k < doc.blocks.length && !like; k++) if (near(doc.blocks[k])) like = doc.blocks[k];
-    for (let k = i - 1; k >= 0 && !like; k--) if (near(doc.blocks[k])) like = doc.blocks[k];
+    // A paragraph of the same text: in a note, of the note; in a cell, of the cell; in the flow, not a footnote's, nor a table's,
+    // which may be white on a dark ground that the new one has not. For a cell with none, one of the flow.
+    const nearest = (cell: Block['cell']): Block | undefined => {
+      const near = (x: Block) => x.type === 'p' && x.note === b.note && x.endnote === b.endnote && x.cell === cell && (!x.caption || x.caption === b.caption);
+      for (let k = i + 1; k < doc.blocks.length; k++) if (near(doc.blocks[k])) return doc.blocks[k];
+      for (let k = i - 1; k >= 0; k--) if (near(doc.blocks[k])) return doc.blocks[k];
+      return undefined;
+    };
+    const like = nearest(b.cell) ?? (b.cell ? nearest(undefined) : undefined);
     if (like) {
       const k = sameKind(like);
       if (like.runs?.length) k.runs = [{ start: 0, end: 0, style: like.format?.base ?? like.runs[0].style }];

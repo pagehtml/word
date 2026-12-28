@@ -1,3 +1,5 @@
+import { type FileDetails } from '../../document/src/details';
+import { headingLevel, isNormal } from '../../document/src/content';
 import { isEndnote } from '../../document/src/roles';
 import { say } from '../../document/src/words';
 import { WORD_ARTS } from './word';
@@ -109,7 +111,11 @@ class Part {
 interface Notes { ids: Map<string, number>; blocks: Map<string, Block[]>; signs: Map<string, string>; auto: Map<string, { fmt: CounterStyle; n: number; place: unknown }>; splits: Set<unknown>; called: Set<string> }
 
 /** `last`: where the lines that stand in the middle start, by the paragraph's `data-pagehtml-block`: only the layout knows. */
-export interface ExportOptions { title?: string; lang?: string; last?: ReadonlyMap<string, LastLines> }
+/** `details`: what the file says of itself. A `title` beside it is for a file that has none. */
+export interface ExportOptions { title?: string; details?: FileDetails; lang?: string; last?: ReadonlyMap<string, LastLines> }
+
+/** The file's own details, in the order of Word's list. */
+const core = (d: FileDetails) => ([['title', 'dc'], ['subject', 'dc'], ['keywords', 'cp'], ['description', 'dc'], ['category', 'cp']] as const).map(([k, ns]) => (d[k] ? `<${ns}:${k}>${esc(d[k])}</${ns}:${k}>` : '')).join('');
 
 export function toDocx(doc: Doc, page: PageSetup, o: ExportOptions = {}): Exported {
   // Word has no file with no paragraph in it. This one has the look the document gives it.
@@ -298,8 +304,8 @@ class Exporter {
     return styleOf(!elementOf(b) && n?.tagName === 'li' && !isEndnote(n) ? { ...b, element: { tag: 'li', attrs: (n.attrs ?? []).map((a) => ({ name: a.name, value: a.value })) } } : b, this.styles);
   }
   private wordName(s: DocStyle) {
-    const level = /^(?:כותרת|heading)\s*([1-9])$/i.exec(s.name)?.[1];
-    return s.name === 'רגיל' ? 'Normal' : level ? `heading ${level}` : s.name;
+    const level = headingLevel(s.name);
+    return isNormal(s.name) ? 'Normal' : level ? `heading ${level}` : s.name;
   }
 
   /** The heading a style is of, by its name or by the element all its paragraphs are. */
@@ -1452,7 +1458,7 @@ class Exporter {
       this.main.rel('customXml', '../customXml/item1.xml');
     }
     this.part('document', `<w:document ${NS}>${paper ? `<w:background w:color="${colorOf(paper) ?? 'FFFFFF'}"/>` : ''}<w:body>${this.moves(body.join(''))}</w:body></w:document>`, this.main, 'document.main');
-    this.zip.set('docProps/core.xml', `${HEAD}<cp:coreProperties xmlns:cp="${PKG}/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">${this.o.title ? `<dc:title>${esc(this.o.title)}</dc:title>` : ''}</cp:coreProperties>`);
+    this.zip.set('docProps/core.xml', `${HEAD}<cp:coreProperties xmlns:cp="${PKG}/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">${core({ ...this.o.details, title: this.o.details?.title ?? this.o.title })}</cp:coreProperties>`);
     this.zip.set('_rels/.rels', `${HEAD}<Relationships xmlns="${PKG}/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="${PKG}/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`);
     this.zip.set('[Content_Types].xml', `${HEAD}<Types xmlns="${PKG}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/>${['gif', 'bmp', 'tiff'].map((x) => `<Default Extension="${x}" ContentType="image/${x}"/>`).join('')}<Default Extension="emf" ContentType="image/x-emf"/><Default Extension="wmf" ContentType="image/x-wmf"/>${this.parts.join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`);
     return { bytes: this.zip.packed(), report: this.report };

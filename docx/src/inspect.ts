@@ -15,6 +15,8 @@ export interface Notice {
   /** 'lost': text or content that is not in the book. 'changed': in the book, but not as in Word. 'ok': restored. */
   level: 'lost' | 'changed' | 'ok';
   text: string;
+  /** It is of these fonts of the file, each with the free one that stands for it. */
+  swapped?: [font: string, by: string][];
 }
 
 export interface Parts {

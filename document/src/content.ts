@@ -17,9 +17,21 @@ export interface ContentWords {
 }
 const HE: ContentWords = { normal: 'רגיל', heading: (n) => `כותרת ${n}`, footnote: 'טקסט הערת שוליים', endnote: 'טקסט הערת סיום', caption: 'כיתוב', figure: 'איור', table: 'טבלה', hint: 'להקליד כאן', pick: 'לבחור מהרשימה' };
 const EN: ContentWords = { normal: 'Normal', heading: (n) => `Heading ${n}`, footnote: 'Footnote text', endnote: 'Endnote text', caption: 'Caption', figure: 'Figure', table: 'Table', hint: 'Type here', pick: 'Choose from the list' };
+const AR: ContentWords = { normal: 'عادي', heading: (n) => `عنوان ${n}`, footnote: 'نص حاشية سفلية', endnote: 'نص تعليق ختامي', caption: 'تسمية توضيحية', figure: 'شكل', table: 'جدول', hint: 'الكتابة هنا', pick: 'اختيار من القائمة' };
+const ES: ContentWords = { normal: 'Normal', heading: (n) => `Título ${n}`, footnote: 'Texto de nota al pie', endnote: 'Texto de nota al final', caption: 'Leyenda', figure: 'Figura', table: 'Tabla', hint: 'Escriba aquí', pick: 'Elija de la lista' };
+const PT: ContentWords = { normal: 'Normal', heading: (n) => `Título ${n}`, footnote: 'Texto de nota de rodapé', endnote: 'Texto de nota de fim', caption: 'Legenda', figure: 'Figura', table: 'Tabela', hint: 'Escreva aqui', pick: 'Escolha na lista' };
+const FR: ContentWords = { normal: 'Normal', heading: (n) => `Titre ${n}`, footnote: 'Note de bas de page', endnote: 'Note de fin', caption: 'Légende', figure: 'Figure', table: 'Tableau', hint: 'Écrivez ici', pick: 'Choisissez dans la liste' };
+const DE: ContentWords = { normal: 'Standard', heading: (n) => `Überschrift ${n}`, footnote: 'Fußnotentext', endnote: 'Endnotentext', caption: 'Beschriftung', figure: 'Abbildung', table: 'Tabelle', hint: 'Hier schreiben', pick: 'Aus der Liste wählen' };
+const RU: ContentWords = { normal: 'Обычный', heading: (n) => `Заголовок ${n}`, footnote: 'Текст сноски', endnote: 'Текст концевой сноски', caption: 'Название объекта', figure: 'Рисунок', table: 'Таблица', hint: 'Введите текст', pick: 'Выберите из списка' };
 
 /** The words of a language. Hebrew when none is said, as every file was before there were others; English for one we have no words in. */
-export const contentWords = (lang: string | undefined): ContentWords => (!lang || /^(he|iw)\b/i.test(lang) ? HE : EN);
+export const contentWords = (lang: string | undefined): ContentWords => (!lang || /^(he|iw)\b/i.test(lang) ? HE : /^ar\b/i.test(lang) ? AR : /^es\b/i.test(lang) ? ES : /^pt\b/i.test(lang) ? PT : /^fr\b/i.test(lang) ? FR : /^de\b/i.test(lang) ? DE : /^ru\b/i.test(lang) ? RU : EN);
+
+/** The level of a style by its name, as Word names its headings in each language of the interface: 0 for one that is no heading. */
+export const headingLevel = (name: string): number => +(/^(?:heading|כותרת|عنوان|título|titre|überschrift|заголовок)\s*([1-9])$/i.exec(name)?.[1] ?? 0);
+
+/** Whether this is what the first style is called in one of the languages. */
+export const isNormal = (name: string): boolean => [HE, EN, AR, ES, PT, FR, DE, RU].some((w) => w.normal === name);
 
 /** Whether a language is written from the right. */
 export function fromRight(lang: string): boolean {
@@ -51,5 +63,9 @@ export function languageAt(doc: Doc, block: number, offset: number): string {
   return run && run !== base ? run : suited(base, b.dir);
 }
 
-/** The text of a new file in another language: its `html` says so, and the way it runs. */
-export const inLanguage = (html: string, lang: string): string => html.replace(/<html lang="[^"]*" dir="[^"]*">/, `<html lang="${lang}" dir="${directionIn(lang)}">`);
+/** The text of a new file in another language: its `html` says so, and the way it runs. Arabic and Cyrillic are in a font that has them. */
+export const inLanguage = (html: string, lang: string): string => {
+  const said = html.replace(/<html lang="[^"]*" dir="[^"]*">/, `<html lang="${lang}" dir="${directionIn(lang)}">`);
+  const font = /^ar\b/i.test(lang) ? 'Amiri' : /^ru\b/i.test(lang) ? 'Tinos' : '';
+  return font ? said.replace('font-family: "David Libre"', `font-family: "${font}", "David Libre"`) : said;
+};
