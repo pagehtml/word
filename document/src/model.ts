@@ -716,7 +716,8 @@ export class Doc {
       b.anchors = b.anchors.filter((a) => !after.includes(a));
       if (!b.anchors.length) delete b.anchors;
     } else if (rest && b.anchors) {
-      b.anchors = b.anchors.filter((a) => a.offset <= offset);
+      // One right at the split went with the second part, which has it.
+      b.anchors = b.anchors.filter((a) => a.offset <= offset && !rest.anchors?.some((x) => x.id === a.id));
       if (!b.anchors.length) delete b.anchors;
     }
     if (runs) b.runs = runs.map((x) => ({ ...x }));
@@ -867,7 +868,7 @@ function adjustRuns(runs: Run[], before: string, after: string): Run[] {
 }
 
 /** Anchors through an edit: one in the replaced text goes to its start. */
-function adjustAnchors(anchors: { id: string; offset: number }[], before: string, after: string): { id: string; offset: number }[] {
+export function adjustAnchors(anchors: { id: string; offset: number }[], before: string, after: string): { id: string; offset: number }[] {
   let pre = 0;
   while (pre < before.length && pre < after.length && before[pre] === after[pre]) pre++;
   let suf = 0;

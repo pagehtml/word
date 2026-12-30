@@ -2,6 +2,7 @@
 // blocks become, for a `setBlockStyle` change (change.ts). What a style already gives is not
 // written again, so a paragraph brought back to its style is tied to it as before.
 import { LETTER_PROPS } from './letters';
+import { isOwn } from './fields';
 import { isReview } from './review';
 import { languageOf } from './content';
 import { parseStylesheet } from './css';
@@ -298,10 +299,10 @@ export function raised(doc: Doc, b: Block, s: InlineStyle, to: InlineStyle['vert
   return doc.restyle(withWrap({ ...s }, s.wrap?.filter((w) => w.tag !== 'sup' && w.tag !== 'sub')), { verticalAlign: to, fontSize, lineHeight });
 }
 
-/** Text as its paragraph's style has it, with nothing of its own. A link stays one. */
+/** Text as its paragraph's style has it, with nothing of its own. A link stays one, and so does a field, a box to check and a date. */
 export function cleared(doc: Doc, b: Block, s: InlineStyle): InlineStyle {
   const base = b.format?.base;
-  return base ? doc.style(withWrap({ ...base }, s.wrap?.filter((w) => LINK(w) || isReview(w) || w.hidden))) : s;
+  return base ? doc.style(withWrap({ ...base }, s.wrap?.filter((w) => isOwn(w) || isReview(w) || w.hidden))) : s;
 }
 
 /** The number of a note's call, as text that calls nothing. */

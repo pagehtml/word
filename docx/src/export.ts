@@ -11,6 +11,7 @@ import { dafField } from './daf';
 import { lastName, type LastLines } from './last';
 import { onPageXml, shapesXml } from './drawn';
 import { Counted, levelXml, Lists, markerLook, partsOf } from './counted';
+import { boxesIn, checkboxOf, dateOf } from '../../document/src/fields';
 import { indexOrder, indexAt } from '../../document/src/indexes';
 import { readingsIn } from '../../document/src/ruby';
 import { bibliographyAt, citeStyleOf, sourcesOf } from '../../document/src/cite';
@@ -21,7 +22,6 @@ import { singleLine } from '../../document/src/like';
 import { formerElement, wasOf, markOf } from '../../document/src/was';
 import { formerStyle, lookChangeOf, authorOf, changeOf, changesOf, commentPlaces, commentsAt, commentsOf, isReview, type ChangeKind, trackOf } from '../../document/src/review';
 import { lookAs, paragraphStyles, blockLook, docStyles, listOf, raised, styleOf, withParagraphStyle } from '../../document/src/format';
-import { checkboxOf, dateOf } from '../../document/src/fields';
 import { contentsAt } from '../../document/src/contents';
 import { formerTables, tablesOf, elementOf } from '../../document/src/serialize';
 import { partOf, partsOf as tableParts } from '../../document/src/tableparts';
@@ -666,8 +666,8 @@ class Exporter {
       const box = checkboxOf(s);
       if (box && r.end > skip) {
         bookmarks(r.start);
-        const state = (k: string, c: string) => `<w14:${k} w14:val="${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}" w14:font="MS Gothic"/>`, t = text.slice(r.start, Math.min(r.end, text.length));
-        out.push(this.changed(s, `<w:r>${this.runXml(b, s, base, rtl, t)}${this.words(t)}</w:r>`).replace(/^((?:<w:(?:ins|del) [^>]*>)*)([\s\S]*?)((?:<\/w:(?:ins|del)>)*)$/, (_all, a: string, run: string, z: string) => `${a}<w:sdt><w:sdtPr><w14:checkbox><w14:checked w14:val="${box.on ? 1 : 0}"/>${state('checkedState', box.signs[0])}${state('uncheckedState', box.signs[1])}</w14:checkbox></w:sdtPr><w:sdtContent>${run}</w:sdtContent></w:sdt>${z}`));
+        const state = (k: string, c: string) => `<w14:${k} w14:val="${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}" w14:font="MS Gothic"/>`;
+        for (const t of boxesIn(text, r).map((x) => text.slice(x.start, x.end))) out.push(this.changed(s, `<w:r>${this.runXml(b, s, base, rtl, t)}${this.words(t)}</w:r>`).replace(/^((?:<w:(?:ins|del) [^>]*>)*)([\s\S]*?)((?:<\/w:(?:ins|del)>)*)$/, (_all, a: string, run: string, z: string) => `${a}<w:sdt><w:sdtPr><w14:checkbox><w14:checked w14:val="${box.on ? 1 : 0}"/>${state('checkedState', box.signs[0])}${state('uncheckedState', box.signs[1])}</w14:checkbox></w:sdtPr><w:sdtContent>${run}</w:sdtContent></w:sdt>${z}`));
         continue;
       }
       // Runs of one look in different elements are one run in Word.

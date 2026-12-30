@@ -12,7 +12,7 @@
 // at its place by an anchor (KEEP) and is written back there.
 import { BLOCK_ID } from './blockid';
 import { ENDNOTES_CLOSE, ENDNOTES_OPEN, isEndList, isEndnote, isReviewRegion } from './roles';
-import { refWrap } from './fields';
+import { boxesIn, isBox, refWrap } from './fields';
 import { commentPlaces, commentsHtml } from './review';
 import { parse, serializeOuter } from 'parse5';
 import { formerElement } from './was';
@@ -306,6 +306,7 @@ export function writeDoc(doc: Doc, o: WriteOptions = {}): string {
     for (const r of runs) {
       if (r.end <= r.start) continue;
       const s = r.style;
+      let boxes: { to: Frame[]; before: Frame[]; at: Set<number> } | undefined;
       now = s;
       const mine = (w: Wrap) => {
         if (w.ref) return r.ref !== undefined && (r.ref.target && r.ref.what !== 'count' && r.ref.what !== 'string' ? w.attrs.some((a) => a.name === 'href' && a.value === `#${r.ref!.target}`) : w.tag !== 'a');
@@ -337,9 +338,13 @@ export function writeDoc(doc: Doc, o: WriteOptions = {}): string {
         const to = dresser.frames(open, s ?? base!, mine, call), field = r.ref && at.has(r.start) ? to.findIndex((f) => f.wrap.ref) : -1;
         // What points at the place of a field stands before it: the text of a field is written anew.
         if (field > 0) { go(to.slice(0, field)); held(r.start); at.delete(r.start); }
+        // Each box is an element of its own, also right after another.
+        const box = to.findIndex((f) => isBox(f.wrap));
+        if (box > 0) { boxes = { to, before: to.slice(0, box), at: new Set(boxesIn(text, r).map((x) => x.start)) }; if (open.includes(to[box])) go(boxes.before); }
         go(to);
       }
       for (let i = r.start; i < r.end; i++) {
+        if (boxes && i > r.start && boxes.at.has(i)) { go(boxes.before); go(boxes.to); }
         held(i);
         if (text[i] === '\n') put('<br>', 'br'); else if (text[i] === '\t') tab(); else out += o.exact && text[i] === ' ' ? SPACE : escText(text[i]);
       }

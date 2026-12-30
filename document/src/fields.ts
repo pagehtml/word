@@ -71,8 +71,9 @@ export function targetAt(doc: Doc, block: number, offset = 0): string {
 }
 
 /** A style with no link, field or date around its text: what a new field stands in, and what is written after it. */
-export const outOfField = (doc: Doc, s: InlineStyle): InlineStyle => (s.wrap?.some(OWN) ? doc.style({ ...s, wrap: s.wrap.filter((w) => !OWN(w)) }) : s);
-const OWN = (w: Wrap) => w.tag === 'a' || w.tag === 'time' || !!w.ref || isBox(w) || isTextMark(w) || w.attrs.some((a) => a.name === 'data-pagehtml-field');
+export const outOfField = (doc: Doc, s: InlineStyle): InlineStyle => (s.wrap?.some(isOwn) ? doc.style({ ...s, wrap: s.wrap.filter((w) => !isOwn(w)) }) : s);
+/** What says what a text is, and not how it looks. */
+export const isOwn = (w: Wrap) => w.tag === 'a' || w.tag === 'time' || !!w.ref || isBox(w) || isTextMark(w) || w.attrs.some((a) => a.name === 'data-pagehtml-field');
 
 // ---- Dates --------------------------------------------------------------------------------
 
@@ -110,7 +111,15 @@ export function checkboxOf(s: InlineStyle | undefined): { wrap: Wrap; on: boolea
   const [on, off] = [...(valueOf(w, 'data-pagehtml-checkbox-signs') ?? SIGNS), ...SIGNS];
   return { wrap: w, on: valueOf(w, 'aria-checked') === 'true', signs: [on, off] };
 }
-const isBox = (w: Wrap) => w.tag === 'span' && w.attrs.some((a) => a.name === 'role' && a.value === 'checkbox');
+/** The boxes a run is: two that stand together are one run, and each sign is a box. */
+export function boxesIn(text: string, r: Pick<Run, 'start' | 'end' | 'style'>): { start: number; end: number }[] {
+  const box = checkboxOf(r.style), all = box ? [...text.slice(r.start, r.end)] : [], signs = box && [...box.signs, ...SIGNS];
+  if (!signs || !all.length) return [];
+  if (!all.every((c) => signs.includes(c))) return [{ start: r.start, end: r.end }];
+  let at = r.start;
+  return all.map((c) => ({ start: at, end: at += c.length }));
+}
+export const isBox = (w: Wrap) => w.tag === 'span' && w.attrs.some((a) => a.name === 'role' && a.value === 'checkbox');
 export const checkboxWrap = (on: boolean, signs = SIGNS): Wrap => ({ tag: 'span', attrs: [{ name: 'role', value: 'checkbox' }, { name: 'aria-checked', value: String(on) }, ...(signs === SIGNS ? [] : [{ name: 'data-pagehtml-checkbox-signs', value: signs }])] });
 /** The same look, and no box: what is written beside one. */
 export const outOfBox = (doc: Doc, s: InlineStyle): InlineStyle => (s.wrap?.some(isBox) ? doc.style({ ...s, wrap: s.wrap.filter((w) => !isBox(w)) }) : s);
