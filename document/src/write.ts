@@ -6,7 +6,7 @@
 // The part:
 //   <div hidden data-pagehtml-renderer><script type="application/x-pagehtml-checkpoints">BASE64</script>…</div>
 // right before </body>. Every reader ignores it: script is display: none, and it is not
-// content. A file without it is a valid file.
+// content. Without it, what is written is content and not yet a file.
 
 import { parse, serialize } from 'parse5';
 import { chooseFonts, FONTS_NOTE, ownFonts, treeOf, type EmbeddedFont, type FontChoice, type FontsFor, type FontSource } from './fonts';

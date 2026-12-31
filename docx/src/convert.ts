@@ -33,7 +33,7 @@ import { blockIdOf } from '../../document/src/blockid';
 import { counterName } from '../../document/src/contents';
 import { FileError } from '../../document/src/parse';
 import { headingLevel } from '../../document/src/content';
-import { say, worded } from '../../document/src/words';
+import { instead, say, worded } from '../../document/src/words';
 import { closes, wholeRows, ALIGN, apart, bookmarksIntoCells, bookmarksIntoText, boxes, checkboxes, readings, rubies, ownMarks, flat, PARA, RUN, unread, whole } from './xml';
 import { TooLarge, Zip } from './zip';
 import { carriedFonts, type CarriedFont } from './fonts';
@@ -1216,7 +1216,7 @@ function wordReport(w: WordFindings, notes: ReturnType<typeof noteNumbering>, re
   if (refs && !labelled) out.push({ level: 'changed', text: say('import.notes-not-numbered') });
   const swapped = [...w.fonts].filter(([a, b]) => a !== b).map(([a, b]): [string, string] => [bare(a), b.replace(/ as .*/, '')]);
   if (w.fonts.size) out.push({ level: 'ok', text: say('import.look') });
-  if (swapped.length) out.push({ level: 'changed', text: say('import.fonts-replaced', { fonts: swapped.slice(0, 6).map(([a, b]) => `${a} ← ${b}`).join(', '), more: swapped.length > 6 ? '…' : '' }), swapped });
+  if (swapped.length) out.push({ level: 'changed', text: say('import.fonts-replaced', { fonts: instead(swapped.slice(0, 6)), more: swapped.length > 6 ? '…' : '' }), swapped });
   if (w.tabs) out.push({ level: 'changed', text: say('import.bar-tabs', { count: w.tabs }) });
   if (w.fancyLines) out.push({ level: 'changed', text: say('import.fancy-lines', { count: w.fancyLines }) });
   if (w.dropCaps) out.push({ level: 'ok', text: say('import.drop-caps', { count: w.dropCaps }) });

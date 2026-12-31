@@ -1,13 +1,17 @@
-// Builds what is published of @pagehtml/word into dist/: the converter in one file with nothing to install, its types, and the
-// notices of what is inside it.
+// Builds what is published of @pagehtml/word into dist/: the converter in one file, its types, and the notices of what is
+// inside it. The renderer, by which the command makes a whole file, is installed with it; the converter itself asks for nothing.
 import { build, type Plugin } from 'esbuild';
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { noticesOf } from './notices';
 import { wordsOfFiles } from './words';
 
 const HERE = join(import.meta.dirname, '..'), OUT = join(HERE, 'dist');
 const own = JSON.parse(readFileSync(join(HERE, 'package.json'), 'utf8')) as Record<string, unknown>;
+
+/** The command alone needs it. */
+const NEEDS = { '@pagehtml/renderer': `^${(JSON.parse(readFileSync(createRequire(import.meta.url).resolve('@pagehtml/renderer/package.json'), 'utf8')) as { version: string }).version}` };
 
 const words: Plugin = { name: 'words', setup(b) {
   // Where the texts are of more than files, those of this package stand in their place.
@@ -24,7 +28,7 @@ export async function buildWord(): Promise<{ dir: string; bytes: number }> {
   rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT);
   const made = await build({
     bundle: true, format: 'esm', target: 'es2022', legalComments: 'none', metafile: true, logLevel: 'warning', absWorkingDir: HERE, minifySyntax: true, splitting: true, chunkNames: 'convert-[hash]',
-    entryPoints: { index: 'src/index.ts', node: 'src/node.ts', cli: 'src/cli.ts' }, outdir: 'dist', platform: 'browser', external: ['node:*'], plugins: [words, zip],
+    entryPoints: { index: 'src/index.ts', node: 'src/node.ts', cli: 'src/cli.ts' }, outdir: 'dist', platform: 'browser', external: ['node:*', ...Object.keys(NEEDS)], plugins: [words, zip],
   });
   for (const f of Object.keys(made.metafile.outputs)) {
     const js = readFileSync(join(HERE, f), 'utf8').replace(/^ *\/\/ .*(?:node_modules|\/src\/|^ *\/\/ src\/).*\n/gm, '');
@@ -42,7 +46,7 @@ export declare class NotReadError extends Error {}
   for (const f of ['README.md', 'LICENSE', 'NOTICE']) writeFileSync(join(OUT, f), readFileSync(join(HERE, f)));
   const { name, description, version, license } = own;
   // What is published is this folder. The package of the source stays `private`, so it cannot go out by mistake.
-  writeFileSync(join(OUT, 'package.json'), `${JSON.stringify({ name, version, description, license, author: 'Yechiel Ben David', type: 'module', main: 'node.js', types: 'index.d.ts', exports: { '.': { types: './index.d.ts', node: './node.js', default: './index.js' } }, bin: { 'pagehtml-word': 'cli.js' }, engines: { node: '>=20' }, homepage: 'https://pagehtml.org', repository: { type: 'git', url: 'git+https://github.com/pagehtml/word.git' }, bugs: 'https://github.com/pagehtml/word/issues', keywords: ['pagehtml', 'docx', 'word', 'docx-to-html', 'html-to-docx', 'converter', 'footnotes', 'hebrew', 'arabic', 'rtl', 'ooxml'], publishConfig: { access: 'public' }, sideEffects: false }, null, 2)}\n`);
+  writeFileSync(join(OUT, 'package.json'), `${JSON.stringify({ name, version, description, license, author: 'Yechiel Ben David', type: 'module', main: 'node.js', types: 'index.d.ts', exports: { '.': { types: './index.d.ts', node: './node.js', default: './index.js' } }, bin: { 'pagehtml-word': 'cli.js' }, engines: { node: '>=20' }, dependencies: NEEDS, homepage: 'https://pagehtml.org', repository: { type: 'git', url: 'git+https://github.com/pagehtml/word.git' }, bugs: 'https://github.com/pagehtml/word/issues', keywords: ['pagehtml', 'docx', 'word', 'docx-to-html', 'html-to-docx', 'converter', 'footnotes', 'hebrew', 'arabic', 'rtl', 'ooxml'], publishConfig: { access: 'public' }, sideEffects: false }, null, 2)}\n`);
   return { dir: OUT, bytes: Object.values(made.metafile.outputs).reduce((n, o) => n + o.bytes, 0) };
 }
 if (process.argv[1] && dirname(process.argv[1]) === import.meta.dirname) { const r = await buildWord(); console.log(`${r.dir}: ${Math.round(r.bytes / 1024)} KB`); }

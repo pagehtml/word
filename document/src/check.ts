@@ -35,6 +35,8 @@ export interface CheckOptions {
   sealed?: boolean;
   /** The name of the file, to hold that too. */
   name?: string;
+  /** Hold it to what a PageHTML file is, and not only its content: a renderer is embedded in it (renderer-required). */
+  whole?: boolean;
 }
 
 /** One thing that is not as the standard says. */
@@ -184,6 +186,9 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
     if (a('src') !== undefined) bump('a script of the part that is not in the file', 1, attrPlace(n, 'src'));
     else if (out) bump(`a script of the part that asks for ${out[1] ?? out[2]}`, 1, placeOf(n));
   }
+  // A part that is damaged is told above. One that holds only data, such as checkpoints, shows nothing.
+  const program = scripts.some((n) => /^$|javascript|^module$/i.test(n.attrs?.find((x) => x.name === 'type')?.value ?? '') && (n.childNodes ?? []).some((c) => c.value?.trim()));
+  if (o.whole && !its.opened.length && !program) { const end = html.search(/<\/body\s*>(?![\s\S]*<\/body\s*>)/i); bump('no renderer in the file: it is PageHTML content, and not yet a PageHTML file', 1, end < 0 ? html.length : end); }
   if (its.edition !== undefined && its.edition > PROFILE_VERSION) bump(`edition ${its.edition} (this is ${PROFILE_VERSION})`, 1, placeOf(its.inHead[0]));
   if (html.includes('\ufffd')) bump('not UTF-8', 1, html.indexOf('\ufffd'));
   const top = (doc.childNodes ?? []).find((n) => n.tagName === 'html')!;
@@ -528,7 +533,7 @@ export function inspect(html: string, o: CheckOptions = {}): Inspection {
     for (let e = html.indexOf('\n', start); e >= 0 && e < f.at; e = html.indexOf('\n', start)) { line++; start = e + 1; }
     findings.push({ ...(f.what.startsWith('text in ') && !fonts.length ? { rule: 'font-sealed', level: 'error' as const } : ruleOf(f.what)), what: f.what, line, column: f.at - start + 1, offset: f.at, count: f.count });
   }
-  return { findings, untested: [...UNTESTED, ...(o.font ? [] : ['font-permission']), ...(o.name === undefined ? ['file-name'] : []), ...(o.sealed ? [] : ['font-sealed'])] };
+  return { findings, untested: [...UNTESTED, ...(o.font ? [] : ['font-permission']), ...(o.name === undefined ? ['file-name'] : []), ...(o.sealed ? [] : ['font-sealed']), ...(o.whole ? [] : ['renderer-required'])] };
 }
 
 /** A tag that ends itself, as in SVG and MathML. */

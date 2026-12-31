@@ -17,6 +17,9 @@ export function say(key: Said, put: Record<string, unknown> = {}): string {
   return form.replace(/\{(\w+)\}/g, (_, k: string) => (typeof put[k] === 'number' && k === 'count' ? number(put[k]) : String(put[k])));
 }
 
+/** What stands for what, such as a font and the one it was replaced with, as a list. Plain text, for a terminal too: no marks around the names. */
+export const instead = (pairs: readonly (readonly [was: string, is: string])[]): string => pairs.map(([was, is]) => `${was} → ${is}`).join(', ');
+
 /** Something made of texts, once. */
 export function worded<T>(make: () => T): () => T {
   let made: { value: T } | undefined;

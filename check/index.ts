@@ -10,6 +10,8 @@ export interface Options {
   name?: string;
   /** Hold it to what a file for others is: every character that is drawn is in a font of the file. */
   sealed?: boolean;
+  /** It is content, with no renderer in it yet. Without this, it is held to be a whole PageHTML file. */
+  content?: boolean;
 }
 export interface Report {
   /** No rule is broken. Advice does not count. */
@@ -22,10 +24,10 @@ export interface Report {
 }
 
 /** Check a file: its bytes, or its text. */
-export function check(file: Uint8Array | string, o: Options = {}): Report {
+export function check(file: Uint8Array | string, { content, ...o }: Options = {}): Report {
   const unread: Report['unread'] = [];
   const html = typeof file === 'string' ? file : new TextDecoder('utf-8').decode(file);
   const font = fontReader((family, why) => { if (!unread.some((u) => u.family === family && u.why === why)) unread.push({ family, why }); });
-  const { findings, untested } = inspect(html, { font, ...o });
+  const { findings, untested } = inspect(html, { font, ...o, whole: !content });
   return { valid: !findings.some((f) => f.level === 'error'), findings, untested, unread };
 }

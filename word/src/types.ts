@@ -20,7 +20,7 @@ export interface FromOptions {
   fonts?: Font[];
 }
 export interface FromWord {
-  /** The PageHTML file. It is valid. */
+  /** The PageHTML content. It is valid. `embed` of @pagehtml/renderer makes a file of it, which shows its own pages. */
   html: string;
   title: string;
   language: string;

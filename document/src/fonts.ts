@@ -255,7 +255,8 @@ export function chooseFonts(doc: Doc, src: FontSource, own: EmbeddedFont[] = [],
     const font = JSON.stringify([style.fontFamily, style.fontWeight, italic]);
     let its = chains.get(font);
     if (!its) {
-      const own1 = style.fontFamily.filter((f) => !GENERIC.has(f.toLowerCase()));
+      // A family that is named twice is one: what comes after `own1` in the chain is told by its place.
+      const own1 = style.fontFamily.filter((f, i, all) => !GENERIC.has(f.toLowerCase()) && all.findIndex((g) => g.toLowerCase() === f.toLowerCase()) === i);
       chains.set(font, (its = { own1, chain: [...own1, ...src.fallback].filter((f, i, all) => all.findIndex((g) => g.toLowerCase() === f.toLowerCase()) === i), done: new Set() }));
     }
     // Another style of the same font whose letters were all found: it adds nothing.

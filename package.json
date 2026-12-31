@@ -9,6 +9,9 @@
     "types": "tsc -p .",
     "test": "npm run build && npm run types && tsx test/run.ts"
   },
+  "dependencies": {
+    "@pagehtml/renderer": "0.1.7"
+  },
   "devDependencies": {
     "@fontsource/frank-ruhl-libre": "5.3.1",
     "@types/node": "25.9.13",

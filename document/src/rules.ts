@@ -12,7 +12,7 @@ const RULES: [RegExp, string, Level?][] = [
   [/^no lang/, 'file-lang'], [/^no title/, 'file-title', 'advice'], [/^file name/, 'file-name', 'advice'],
   [/^part: (its own|a renderer without|\d+ of the|the (checkpoints|renderer|config) of)/, 'renderer-skip', 'advice'],
   [/^part: |^hidden on/, 'renderer-element'],
-  [/^a script of the part/, 'renderer-offline'],
+  [/^a script of the part/, 'renderer-offline'], [/^no renderer in the file/, 'renderer-required'],
   [/^script/, 'file-no-script'], [/^href=/, 'link-target'], [/^a link to nothing/, 'link-target', 'advice'],
   [/^@import|^element (link|style) in/, 'file-style'],
   [/^img with no alt/, 'attr-alt', 'advice'],
@@ -75,5 +75,5 @@ export function ruleOf(what: string): { rule: string; level: Level; module?: str
 }
 
 /** Of the core: what binds a writer and no check of one file can say: a person looks, or whoever has the font's licence and the mind of the author. */
-export const UNTESTED = ['claim-roles', 'extension-harmless', 'renderer-optional', 'element-heading', 'attr-lang', 'box-overlap', 'font-substitute'];
+export const UNTESTED = ['claim-roles', 'extension-harmless', 'element-heading', 'attr-lang', 'box-overlap', 'font-substitute'];
 export const RULES_SAID = [...new Set(RULES.map(([, rule]) => rule))];
